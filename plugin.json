@@ -1,0 +1,38 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "artificer",
+  "version": "0.1.0",
+  "description": "Skills for software engineering and experimental research.",
+  "author": {
+    "name": "Tome.ml"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Artificer",
+        "shortDescription": "Engineering and research",
+        "longDescription": "Skills for software engineering and experimental research.",
+        "developerName": "Tome.ml",
+        "websiteURL": "https://tome.ml",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png",
+        "category": "Developer Tools",
+        "capabilities": ["Build and debug software", "Integrate runtime telemetry", "Evaluate models and methods"],
+        "defaultPrompt": [
+          "Fix a log reader that drops the final record when a file has no trailing newline.",
+          "Plan a comparison of two path planners with eight runs and a fixed search budget.",
+          "Review whether a model's accuracy depends on information unavailable at prediction time."
+        ]
+      }
+    }
+  },
+  "license": "MIT",
+  "keywords": [
+    "software-engineering",
+    "runtime-integration",
+    "telemetry",
+    "machine-learning",
+    "simulation",
+    "research"
+  ]
+}

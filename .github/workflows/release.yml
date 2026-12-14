@@ -1,0 +1,73 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Validate and test
+        run: |
+          python scripts/validate.py
+          python -m unittest discover -s tests -v
+
+      - name: Build reproducible package
+        run: |
+          python scripts/package.py --output "$RUNNER_TEMP/first-build"
+          python scripts/package.py
+          diff --recursive "$RUNNER_TEMP/first-build" dist
+
+      - name: Verify checksum
+        working-directory: dist
+        run: sha256sum --check *.zip.sha256
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(python -c 'import json; from pathlib import Path; print(json.loads(Path("plugin.json").read_text())["version"])')
+          tag="v$version"
+
+          if draft=$(gh release view "$tag" --json isDraft --jq .isDraft); then
+            if [[ "$draft" == true ]]; then
+              echo "::error::Release $tag is still a draft. Finish or delete it before retrying."
+              exit 1
+            fi
+            echo "::notice::Release $tag already exists. Update the version in plugin.json for a new release."
+            exit 0
+          fi
+
+          if tag_commit=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}"); then
+            if [[ "$tag_commit" != "$GITHUB_SHA" ]]; then
+              echo "::error::Tag $tag points to another commit. Update the version in plugin.json."
+              exit 1
+            fi
+          fi
+
+          gh release create "$tag" dist/*.zip dist/*.zip.sha256 \
+            --target "$GITHUB_SHA" \
+            --title "$tag" \
+            --generate-notes
