@@ -11,10 +11,31 @@ import zlib
 from pathlib import Path
 from zipfile import ZipFile
 
+from markdown_it import MarkdownIt
+
 SOURCE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SOURCE / "scripts"))
 from package import package_bytes
 from validate import check_links, read_json, skill_metadata, validate
+
+EXPECTED_SKILLS = {
+    "architecture",
+    "audit",
+    "benchmarking",
+    "coding-standards",
+    "comments",
+    "engineering",
+    "experiment-design",
+    "machine-learning",
+    "organization",
+    "publication",
+    "release",
+    "research",
+    "runtime-integration",
+    "simplification",
+    "simulation",
+    "verification",
+}
 
 
 def png_fixture(image_data):
@@ -46,8 +67,31 @@ class PackageChecks(unittest.TestCase):
 
     def test_clean_source(self):
         count, digest = validate(self.root)
-        self.assertEqual(count, len(list((self.root / "skills").iterdir())))
+        skills = list((self.root / "skills").iterdir())
+        self.assertEqual(count, len(skills))
+        self.assertCountEqual((skill.name for skill in skills), EXPECTED_SKILLS)
         self.assertEqual(len(digest), 64)
+
+    def test_each_skill_installs_alone(self):
+        for name in sorted(EXPECTED_SKILLS):
+            with self.subTest(skill=name), tempfile.TemporaryDirectory() as project:
+                source = self.root / "skills" / name
+                installed = Path(project) / ".agents" / "skills" / name
+                shutil.copytree(source, installed)
+                entry = installed / "SKILL.md"
+                self.assertEqual(skill_metadata(entry)[0], name)
+                check_links(entry, installed)
+
+    def test_readme_links_to_every_skill(self):
+        readme = (self.root / "README.md").read_text(encoding="utf-8")
+        links = {
+            token.attrGet("href")
+            for block in MarkdownIt().enable("table").parse(readme)
+            for token in block.children or ()
+            if token.type == "link_open"
+        }
+        for name in EXPECTED_SKILLS:
+            self.assertIn(f"skills/{name}/SKILL.md", links)
 
     def test_scenarios_cover_current_skills_without_dangling_routes(self):
         scenarios = read_json(self.root / "tests/scenarios.json")
@@ -57,6 +101,15 @@ class PackageChecks(unittest.TestCase):
         for case in scenarios:
             self.assertIn(case["nearby_skill"], names)
             self.assertNotEqual(case["skill"], case["nearby_skill"])
+            self.assertTrue(case["request"].strip())
+            self.assertTrue(case["nearby_request"].strip())
+            self.assertNotEqual(case["request"], case["nearby_request"])
+            self.assertTrue(case["checks"])
+
+    def test_invalid_release_version_fails(self):
+        self.edit_manifest(lambda data: data.update(version="v1.2"))
+        with self.assertRaisesRegex(ValueError, "version"):
+            package_bytes(self.root)
 
     def test_portable_manifest_rejects_codex_only_root_field(self):
         self.edit_manifest(lambda data: data.update(skills="./skills/"))
@@ -65,8 +118,8 @@ class PackageChecks(unittest.TestCase):
 
     def test_duplicate_manifest_keys_fail(self):
         path = self.root / "plugin.json"
-        path.write_text(path.read_text().replace('"name": "artificer"',
-                        '"name": "artificer", "name": "other"'), encoding="utf-8")
+        original = path.read_text(encoding="utf-8")
+        path.write_text(original.replace("{", '{"name": "other",', 1), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Duplicate JSON key"):
             validate(self.root)
 
@@ -80,6 +133,22 @@ class PackageChecks(unittest.TestCase):
         (self.root / "skills/audit").rename(self.root / "skills/wrong-name")
         with self.assertRaisesRegex(ValueError, "match its folder"):
             validate(self.root)
+
+    def test_missing_skill_file_fails(self):
+        (self.root / "skills/audit/SKILL.md").unlink()
+        with self.assertRaisesRegex(ValueError, r"missing SKILL\.md in the skill folder"):
+            package_bytes(self.root)
+
+    def test_malformed_frontmatter_fails(self):
+        path = self.root / "skills/audit/SKILL.md"
+        for description in ('""', 'null', 'unquoted', '"Review"\nrequires: other'):
+            with self.subTest(description=description):
+                path.write_text(
+                    f"---\nname: audit\ndescription: {description}\n---\n\nReview.\n",
+                    encoding="utf-8",
+                )
+                with self.assertRaises(ValueError):
+                    package_bytes(self.root)
 
     def test_entrypoint_capitalization_is_exact(self):
         path = self.root / "skills/audit/SKILL.md"
@@ -104,19 +173,21 @@ class PackageChecks(unittest.TestCase):
         nested = self.root / "skills/extra/nested"
         nested.mkdir(parents=True)
         (nested / "SKILL.md").write_text("hidden", encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "Undiscoverable skill"):
+        with self.assertRaisesRegex(ValueError, r"missing SKILL\.md in the skill folder"):
             validate(self.root)
 
     def test_standalone_skill_cannot_require_repository_file(self):
         path = self.root / "skills/audit/SKILL.md"
-        path.write_text(path.read_text() + "\n[required](../../AGENTS.md)\n", encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "external local link"):
+        original = path.read_text(encoding="utf-8")
+        path.write_text(original + "\n[required](../../AGENTS.md)\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "invalid local link .*relative path"):
             validate(self.root)
 
     def test_missing_documentation_link_fails(self):
         path = self.root / "README.md"
-        path.write_text(path.read_text() + "\n[missing](missing.md)\n", encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "broken or external local link"):
+        original = path.read_text(encoding="utf-8")
+        path.write_text(original + "\n[missing](missing.md)\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "invalid local link .*relative path"):
             validate(self.root)
 
     def test_markdown_code_examples_are_not_links(self):
@@ -145,7 +216,7 @@ class PackageChecks(unittest.TestCase):
             with self.subTest(label=label):
                 path.write_text(original + f"\n{label}\n\n[setup]: ../../AGENTS.md\n",
                                 encoding="utf-8")
-                with self.assertRaisesRegex(ValueError, "external local link"):
+                with self.assertRaisesRegex(ValueError, "invalid local link .*relative path"):
                     package_bytes(self.root)
         path.write_text(original + '\n[self][setup]\n\n[setup]: SKILL.md "This skill"\n',
                         encoding="utf-8")
@@ -160,7 +231,7 @@ class PackageChecks(unittest.TestCase):
                      "[setup](file://example.invalid/setup.md)"):
             with self.subTest(link=link):
                 path.write_text(original + f"\n{link}\n", encoding="utf-8")
-                with self.assertRaisesRegex(ValueError, "external local link"):
+                with self.assertRaisesRegex(ValueError, "invalid local link .*relative path"):
                     package_bytes(self.root)
 
     def test_skill_copies_without_absolute_links(self):
@@ -199,7 +270,7 @@ class PackageChecks(unittest.TestCase):
         path = self.root / "skills/audit/SKILL.md"
         path.write_text(path.read_text(encoding="utf-8")
                         + f"\n[setup]({(self.root / 'AGENTS.md').as_posix()})\n", encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "external local link"):
+        with self.assertRaisesRegex(ValueError, "invalid local link .*relative path"):
             package_bytes(self.root)
 
     def test_external_links_anchors_and_empty_links_are_valid(self):
@@ -290,7 +361,11 @@ class PackageChecks(unittest.TestCase):
         output = self.root / "dist"
         subprocess.run([sys.executable, str(SOURCE / "scripts/package.py"), "--output", str(output)],
                        check=True, capture_output=True)
-        archive = next(output.glob("*.zip"))
+        manifest = read_json(SOURCE / "plugin.json")
+        archive = output / f"{manifest['name']}-{manifest['version']}.zip"
+        with ZipFile(archive) as package:
+            self.assertEqual(json.loads(package.read("plugin.json")), manifest)
+            self.assertIn(manifest["version"], package.read("README.md").decode("utf-8"))
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
         self.assertEqual(archive.with_suffix(".zip.sha256").read_bytes(),
                          f"{digest}  {archive.name}\n".encode("utf-8"))
@@ -301,11 +376,9 @@ class PackageChecks(unittest.TestCase):
         first = package_bytes(self.root)
         self.assertEqual(first, package_bytes(self.root))
         with ZipFile(io.BytesIO(first)) as archive:
-            names = set(archive.namelist())
             expected = {"plugin.json", "LICENSE", "README.md", "assets/icon.png"}
-            expected.update(path.relative_to(self.root).as_posix()
-                            for path in (self.root / "skills").glob("*/SKILL.md"))
-            self.assertEqual(names, expected)
+            expected.update(f"skills/{name}/SKILL.md" for name in EXPECTED_SKILLS)
+            self.assertCountEqual(archive.namelist(), expected)
             self.assertIsNone(archive.testzip())
             self.assertNotIn(b"PRIVATE=fixture", first)
             self.assertNotIn(b"docs/", archive.read("README.md"))
@@ -314,7 +387,8 @@ class PackageChecks(unittest.TestCase):
         first = package_bytes(self.root)
         _, before = validate(self.root)
         path = self.root / "skills/audit/SKILL.md"
-        path.write_text(path.read_text() + "\nA fixture-only amendment.\n", encoding="utf-8")
+        original = path.read_text(encoding="utf-8")
+        path.write_text(original + "\nA fixture-only amendment.\n", encoding="utf-8")
         _, after = validate(self.root)
         self.assertNotEqual(before, after)
         self.assertNotEqual(first, package_bytes(self.root))
@@ -322,7 +396,7 @@ class PackageChecks(unittest.TestCase):
     def test_generated_guide_has_portable_links(self):
         path = self.root / "skills/audit/SKILL.md"
         lines = path.read_text(encoding="utf-8").splitlines()
-        lines[2] = 'description: "Audit evidence; see [instructions](SKILL.md)."'
+        lines[2] = 'description: "Review the evidence using these [instructions](SKILL.md)."'
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         with ZipFile(io.BytesIO(package_bytes(self.root))) as archive:
             unpacked = self.root / "unpacked"

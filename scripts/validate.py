@@ -1,4 +1,4 @@
-"""Validate Artificer's source files and release assets."""
+"""Validate Artificer source files and report the package source digest."""
 
 import argparse
 import hashlib
@@ -34,31 +34,34 @@ def read_json(path):
 
 def text(value, maximum, label):
     require(isinstance(value, str) and 0 < len(value.strip()) <= maximum,
-            f"{label}: expected nonempty text of at most {maximum} characters")
+            f"{label}: enter nonempty text of at most {maximum} characters")
 
 
 def skill_metadata(path):
     require(path.name == "SKILL.md" and path.name in (entry.name for entry in path.parent.iterdir()),
-            f"{path}: entrypoint must be named exactly SKILL.md")
+            f"{path}: name the file SKILL.md with this exact capitalization")
     content = path.read_text(encoding="utf-8")
     lines = content.splitlines()
     require(len(lines) >= 5 and lines[0] == "---" and lines[3] == "---",
-            f"{path}: use two frontmatter lines: name and JSON-quoted description")
+            f"{path}: put name and a JSON-quoted description on separate lines between --- markers")
     require(lines[1].startswith("name: ") and lines[2].startswith("description: "),
             f"{path}: frontmatter must contain only name and description, in that order")
     name = lines[1][6:]
     description = json.loads(lines[2][13:])
     require(re.fullmatch(NAME, name) and len(name) <= 64 and name == path.parent.name,
-            f"{path}: skill name must match its folder and use single hyphens")
-    text(description, 1024, str(path))
-    require("<" not in description and ">" not in description, f"{path}: invalid description")
-    require("\n".join(lines[4:]).strip(), f"{path}: empty skill body")
+            f"{path}: skill name must match its folder and fit in 64 characters. "
+            "Use lowercase a-z or digits with single hyphens between words.")
+    text(description, 1024, f"{path}: description")
+    require("<" not in description and ">" not in description,
+            f"{path}: remove angle brackets from the description")
+    require("\n".join(lines[4:]).strip(),
+            f"{path}: empty skill body. Add instructions below the frontmatter.")
     return name, description
 
 
 def check_links(path, boundary):
     parser = MarkdownIt("commonmark", {"html": False}).enable("table")
-    # Keep file URLs visible to the path checks
+    # MarkdownIt normally filters out file URLs before we can reject them
     parser.validateLink = lambda target: True
     boundary = boundary.resolve()
     for block in parser.parse(path.read_text(encoding="utf-8")):
@@ -67,7 +70,8 @@ def check_links(path, boundary):
             if not target or target.startswith("#"):
                 continue
             parts = urlsplit(target)
-            message = f"{path}: broken or external local link: {target}"
+            message = (f"{path}: invalid local link {target!r}. Use a relative path to an "
+                       f"existing file under {boundary} with matching capitalization.")
             require(parts.scheme != "file" and len(parts.scheme) != 1, message)
             if parts.scheme or parts.netloc:
                 continue
@@ -99,36 +103,42 @@ def source_digest(root):
 def validate(root):
     root = root.resolve()
     manifest = read_json(root / "plugin.json")
-    require(isinstance(manifest, dict), "plugin.json: expected object")
+    require(isinstance(manifest, dict), "plugin.json: the root must be a JSON object")
     string_fields = {"$schema", "name", "version", "description", "homepage", "repository", "license"}
     require(set(manifest) <= string_fields | {"author", "keywords", "extensions"},
-            "plugin.json: unknown root field; portable components use fixed paths")
+            "plugin.json: remove the unknown root field. Portable components use fixed paths.")
     for key in string_fields & manifest.keys():
         require(isinstance(manifest[key], str), f"plugin.json: {key} must be a string")
-    require(manifest.get("$schema") == SCHEMA, "plugin.json: unsupported schema")
+    require(manifest.get("$schema") == SCHEMA, f"plugin.json: set $schema to {SCHEMA}")
     text(manifest.get("name"), 64, "plugin name")
-    require(re.fullmatch(NAME, manifest["name"]), "plugin.json: use a submission-compatible name")
+    require(re.fullmatch(NAME, manifest["name"]),
+            "plugin.json: name must use lowercase a-z or digits with single hyphens between words")
     require(re.fullmatch(r"\d+\.\d+\.\d+", manifest.get("version", "")),
-            "plugin.json: use a release version such as 0.1.0")
+            "plugin.json: use a major.minor.patch release version")
     text(manifest.get("description"), 4000, "plugin description")
     author = manifest.get("author")
-    require(isinstance(author, dict) and set(author) <= {"name", "email", "url"}, "Invalid author")
-    require(all(isinstance(value, str) for value in author.values()), "Author fields must be strings")
+    require(isinstance(author, dict) and set(author) <= {"name", "email", "url"},
+            "plugin.json: author must be an object with name and optional email and url fields")
+    require(all(isinstance(value, str) for value in author.values()),
+            "plugin.json: author fields must be strings")
     text(author.get("name"), 120, "author.name")
     keywords = manifest.get("keywords", [])
     require(isinstance(keywords, list) and len(keywords) <= 25
-            and all(isinstance(value, str) for value in keywords), "Invalid keywords")
+            and all(isinstance(value, str) for value in keywords),
+            "plugin.json: keywords must be an array of at most 25 strings")
     extensions = manifest.get("extensions", {})
     require(isinstance(extensions, dict) and all(isinstance(value, dict) for value in extensions.values()),
-            "Extensions must be objects")
+            "plugin.json: extensions must map each extension name to a JSON object")
     openai = extensions.get("com.openai", {})
-    require(set(openai) == {"interface"}, "Update checks before adding OpenAI integration settings")
+    require(set(openai) == {"interface"},
+            "plugin.json: com.openai must contain only the interface field")
     interface = openai["interface"]
-    require(isinstance(interface, dict), "OpenAI interface must be an object")
+    require(isinstance(interface, dict), "plugin.json: com.openai.interface must be an object")
     limits = {"displayName": 30, "shortDescription": 30, "longDescription": 4000,
               "developerName": 80, "category": 80}
     require(set(interface) - {"websiteURL"} == set(limits) | {"capabilities", "defaultPrompt", "composerIcon", "logo"},
-            "OpenAI interface: missing or unsupported fields")
+            "com.openai.interface: check required fields and remove unsupported keys. "
+            "Only websiteURL is optional.")
     for key, maximum in limits.items():
         text(interface.get(key), maximum, key)
     if "websiteURL" in interface:
@@ -138,19 +148,21 @@ def validate(root):
                 "websiteURL: expected an absolute HTTPS URL")
     for key, count, maximum in (("capabilities", 20, 120), ("defaultPrompt", 3, 128)):
         values = interface.get(key)
-        require(isinstance(values, list) and len(values) <= count, f"Invalid {key}")
+        require(isinstance(values, list) and len(values) <= count,
+                f"{key}: use an array of at most {count} strings")
         for value in values:
             text(value, maximum, key)
     for key in ("composerIcon", "logo"):
-        require(interface[key] == "./assets/icon.png", f"{key}: update the asset allowlist first")
+        require(interface[key] == "./assets/icon.png",
+                f"{key}: use ./assets/icon.png, the only image on the package allowlist")
     icon_path = root / "assets/icon.png"
     try:
         with Image.open(icon_path, formats=("PNG",)) as icon:
-            require(icon.size == (96, 96), "Icon must be 96 by 96 pixels")
+            require(icon.size == (96, 96), f"{icon_path}: icon must be 96 by 96 pixels")
             icon.verify()
         with Image.open(icon_path, formats=("PNG",)) as icon:
             icon.load()
-        # Pillow skips IEND's checksum
+        # Pillow stops before checking the IEND checksum
         with icon_path.open("rb") as png:
             png.seek(8)
             header = png.read(8)
@@ -163,19 +175,20 @@ def validate(root):
         raise ValueError(f"{icon_path}: invalid or incomplete PNG: {error}") from error
 
     skills_dir = root / "skills"
-    require(skills_dir.is_dir(), "Missing skills directory")
+    require(skills_dir.is_dir(), f"Missing skills directory: {skills_dir}")
     skill_paths = sorted(skills_dir.glob("*/SKILL.md"))
     require(skill_paths, "No skills discovered at skills/<name>/SKILL.md")
     expected = set(package_inputs(root))
     for path in expected | {root / "README.md", root / "AGENTS.md"}:
         require(path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(root),
-                f"Required file is missing or outside the source root; symlinks aren't allowed: {path}")
+                f"{path}: provide a regular file inside the source tree without a symlink")
     for path in skills_dir.rglob("*"):
-        require(not path.is_symlink(), f"Skill symlinks aren't packaged: {path}")
+        require(not path.is_symlink(), f"{path}: remove the symlink from the skill folder")
         if path.is_file():
-            require(path in expected, f"Update package allowlist for skill resource: {path}")
+            require(path in expected,
+                    f"{path}: skill resource is missing from the package allowlist")
         elif path.is_dir() and path.parent == skills_dir:
-            require((path / "SKILL.md").is_file(), f"Undiscoverable skill: {path}")
+            require((path / "SKILL.md").is_file(), f"{path}: missing SKILL.md in the skill folder")
     for path in skill_paths:
         skill_metadata(path)
         check_links(path, path.parent)
@@ -187,7 +200,8 @@ def validate(root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("root", nargs="?", type=Path, default=ROOT)
+    parser.add_argument("root", nargs="?", type=Path, default=ROOT,
+                        help="Artificer source directory (defaults to this checkout).")
     args = parser.parse_args()
     try:
         count, digest = validate(args.root)

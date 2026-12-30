@@ -1,4 +1,4 @@
-"""Build a reproducible, allowlisted Artificer ZIP and checksum."""
+"""Build a reproducible Artificer ZIP and write its SHA-256 checksum."""
 
 import argparse
 import hashlib
@@ -14,24 +14,24 @@ def package_bytes(root):
     manifest = read_json(root / "plugin.json")
     guide = f"""# Artificer {manifest['version']}
 
-{count} skills for software engineering and experimental research from Tome.ml.
+Tome.ml's Artificer includes {count} skills for software engineering and experimental research.
+Each skill works on its own. Keep application code and data in the project that uses them.
 
-In ChatGPT, select the installed plugin with `@`.
-For Codex, check for an existing skill folder, then copy the `skills/<name>` folder
-you need into your project's `.agents/skills/`. Invoke it with `$<name>` or `/skills`.
-Expected path: `.agents/skills/<name>/SKILL.md`. If the skill is missing, check its
-folder path and whether it is disabled or shares a name with another skill, then restart.
+In ChatGPT, select the installed plugin with `@`. In Codex, copy the `skills/<name>`
+folder into your project's `.agents/skills/` after checking for an existing copy.
+Select the skill from `/skills` or name it with `$<name>` in a request.
 
-Example: `$engineering Fix read_records dropping its final record without a trailing newline.`
-Expect a focused fix and a regression check, with a record of which checks ran.
+`$engineering Fix read_records dropping the last record when a file lacks a trailing newline.`
 
-Each folder works on its own. Keep application code and data in the consuming project.
-File validation does not measure assistant effectiveness; test installation and behavior
-in the target assistant separately.
+Expect a fix with a regression case and a record of which checks ran. Test installation
+and behavior in the target assistant separately from file validation.
+
+If Codex can't find the skill, check for `.agents/skills/<name>/SKILL.md`.
+Make sure the skill is enabled and its name is unique, then restart Codex.
 
 Package-source SHA-256: {digest}
-This hash covers `plugin.json`, `LICENSE`, `assets/icon.png`, and skill files.
-The generated guide and build tools are not included in that hash.
+This digest covers `plugin.json`, `LICENSE`, `assets/icon.png` and the skill files.
+It excludes the generated guide and build tools.
 
 ## Skills
 
@@ -39,7 +39,7 @@ The generated guide and build tools are not included in that hash.
     files = {path.relative_to(root).as_posix(): path.read_bytes() for path in package_inputs(root)}
     for path in sorted((root / "skills").glob("*/SKILL.md")):
         guide += f"- [{path.parent.name}]({path.relative_to(root).as_posix()})\n"
-    files["README.md"] = (guide + "\nMIT license: see LICENSE.\n").encode("utf-8")
+    files["README.md"] = (guide + "\n[MIT license](LICENSE)\n").encode("utf-8")
     output = io.BytesIO()
     with ZipFile(output, "w", compression=ZIP_STORED) as archive:
         for name, content in sorted(files.items()):
@@ -52,7 +52,8 @@ The generated guide and build tools are not included in that hash.
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "dist")
+    parser.add_argument("--output", type=Path, default=ROOT / "dist",
+                        help="Write the ZIP and checksum here (default: dist in the source tree).")
     args = parser.parse_args()
     try:
         content = package_bytes(ROOT)

@@ -1,22 +1,51 @@
 ---
 name: experiment-design
-description: "Design a test before collecting results, including its controls, sampling, and decision rule. Use for an unrun study; analyzing completed measurements belongs to benchmarking."
+description: "Design a study before examining outcomes. Specify how to test a prediction and what evidence would change the decision."
 ---
 
 # Experiment design
 
-Write a prediction the test could reject. Identify the change, baseline, and outcome relevant to the decision. If the available observations or resources can't answer the question, narrow it.
+Predict the size of a change for a defined population or workload. What observation would
+count against the hypothesis? Narrow the question if the available sample or budget cannot
+answer it.
 
-Settle these decisions before running the study:
+## What would count as a useful effect?
 
-- Use the simplest credible baseline. Disable or replace one mechanism while preserving inputs, budget, and other behavior. Name an alternative explanation and a control that could expose it.
-- Define what contributes a separate observation, such as a participant or training run. Match comparable cases, randomize assignments or vary order as appropriate, and specify resets and state carried between trials. Prevent one trial from contaminating another.
-- Choose a primary measure with units and a denominator. Set the smallest useful effect and a cost or failure rate that could outweigh it. Define timeouts and exclusions; distinguish missing observations from confirmed failures.
-- Justify the number of independent units and when to stop. If variability is unknown, use a pilot to estimate it. For learned policies, repeat training as well as evaluation: many episodes from one checkpoint do not measure training variability.
-- Budget wall time, RAM, and device memory. Explain how to compare results and express uncertainty. Reserve unfamiliar settings before claiming generalization. Name outcomes that would weaken the prediction or leave it unresolved.
+Choose one primary outcome with units and a denominator. Over what observation window would
+a change count as improvement, and in which direction? Set the smallest useful effect and the
+cost or failure rate that would outweigh it. State the decision rule in advance, including
+which results would leave the prediction unresolved.
 
-Record the primary comparison before execution; label later comparisons exploratory. Keep tuning separate from the final test. For human studies, obtain consent and collect only necessary data.
+Compare with current practice and a credible simpler alternative. To isolate a mechanism,
+remove it in an ablation while holding other inputs and budgets fixed. Identify likely
+confounders and choose the simplest controls that distinguish their effects.
 
-Provide runnable steps, recorded fields, and a decision rule. Mark assumptions and proposed thresholds, including missing details that could change the design. Even a feasible pilot needs further evidence to confirm the prediction.
+## Which observations are independent?
 
-When comparing two path planners on four maps under the same search budget, pair runs by map and vary planner order. Eight executions can expose feasibility problems; they can't establish performance across a broad population of maps.
+Define the sampling frame and eligibility rules, including exclusions. Identify the unit
+assigned to each condition and any dependence among observations. For paired comparisons,
+match comparable cases. Use random assignment or balance run order as appropriate, recording
+what resets between runs and what carries over. Human studies require consent. Collect only
+the data the study needs.
+
+Choose a split that matches the claim. For instance, estimating performance on new participants
+requires keeping their data out of development. Use time or scenario boundaries where those
+define the unseen cases. Count independent training runs separately from episodes evaluated
+on one checkpoint.
+
+With four maps and a budget of eight planner executions, run each of two planners once per
+map under the same search budget. Let each planner go first on two maps and reset between
+runs. The four paired maps can expose feasibility problems but tell you little about other maps.
+
+## Before collecting results
+
+Justify the sample size and stopping rule within the time and memory available for repetitions.
+If variability is unknown, start with a pilot. Decide how timeouts and missing data affect
+the analysis and when retries are allowed. The analysis and uncertainty estimate must account
+for pairing and clustering.
+
+Write a feasible protocol that makes assumptions and proposed thresholds explicit. Record
+versions, assignments, seeds, input provenance, steps and fields needed to repeat the study.
+For confirmatory work, freeze the protocol before viewing outcomes. Preserve the original
+alongside dated deviations. Label later analyses exploratory and specify what fresh evidence
+would confirm them.

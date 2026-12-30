@@ -1,30 +1,59 @@
 ---
 name: machine-learning
-description: "Develop or diagnose predictive models, reinforcement learning, or continual adaptation. Use to test whether a learned approach earns its cost; ordinary application defects without a learning component are engineering work."
+description: "Develop or diagnose predictive models and learned policies, including online learning. Weigh gains against training and deployment costs."
 ---
 
 # Machine learning
 
-Identify the decision, information available at prediction time, and useful outcome. Start with a simple rule as the baseline.
+Define the target and the cost of a mistake at the moment a prediction or action is needed.
+To judge whether model complexity helps, compare with a simple baseline such as a fixed
+rule or the last observation.
 
-## Data and learning
+## What was knowable at prediction time?
 
-Inspect real examples from input to outcome. Look for future information, repeated sessions, or identifiers that reveal the answer; remove unnecessary personal data. Split by subject for claims about new subjects, or by time for future observations of the same subject. Fit preprocessing on training data only and reserve the final test until model selection is complete.
+Trace real examples from collection to label, checking coverage and label quality. Look for
+missing values and duplicate records. Each feature needs a source and an availability time.
+A chargeback recorded after authorization cannot inform that authorization. Keep privileged
+training signals out of deployed inputs and remove unnecessary identifiers.
 
-A fraud scorer using a chargeback flag recorded after authorization leaks the outcome. Rebuild features from records available at authorization before rerunning the comparison.
+Claims about new people require held-out participants. For future events, split the data
+chronologically and keep related sessions together where needed. Fit preprocessing on
+training data. Model selection and calibration, including the choice of decision thresholds,
+belong on validation data. Reserve the final test for the chosen procedure.
 
-Reuse the project's training tools and verify a small known pattern before a larger run. For reinforcement learning, define observation/action spaces, rewards, resets, and the environment-step budget. Check invalid actions, reward scale, and a short trajectory for ways to score well while failing the task. Distinguish terminal states from time-limit cutoffs and follow the algorithm's rules for future rewards. Offline logs can't establish the safety or value of untried actions.
+## Training and deployment limits
 
-## Compute and reproducibility
+Check a small known pattern with existing tools before a pilot. Set limits on trial count,
+batch size, sequence length and replay storage. The pilot should measure wall time and peak
+memory on the host and device under the intended workload, including other applications
+that share the device.
 
-Measure memory under the intended workload, including other required processes. Try CPU rules, tabular methods, or a small model in a short pilot. Record peak RAM, device memory, and wall time; cap batches, sequence length, replay storage, and trial count. Parameter count alone does not establish that a model fits.
+For reproduction, record code and data revisions, commands, schemas, preprocessing,
+configuration, seeds and nondeterministic operations.
 
-Save preprocessing, feature/action schemas, versions, configuration, seeds, and checkpoints. Record data and code revisions with the run command. Resuming training may also need optimizer state, random state, and replay data. Record nondeterministic operations. Before making reliability claims, compare separate training runs. Repeated evaluation episodes from one checkpoint do not measure training variability.
+For a policy, define observations and allowed actions. Specify how rewards and resets work
+within the step budget. Inspect a short trajectory for invalid actions or ways to earn reward
+while failing the task. A time limit can interrupt a nonterminal state. Account for that
+difference when estimating future rewards. Offline logs alone cannot establish the value of
+untried actions.
 
-## Evaluation and deployment
+For online learning, score each prediction before updating from its label. Match delayed
+feedback to the original decision and apply it once. Decide what carries across sessions.
+A checkpoint must retain pending feedback and any state needed to resume, including optimizer
+state, random streams and replay storage. Compare resumed behavior with uninterrupted learning.
+Against a frozen checkpoint, check for drift and losses on earlier tasks, including changes
+in calibration. Keep updates reversible.
 
-Compare the model and rule on the same unseen cases with equal information and budgets. Check costly mistakes and performance losses in specific groups. Report the improvement, main failure case, and decision-time or memory cost on the intended hardware. Keep the rule if the gain does not justify the cost.
+## Is the gain worth the cost?
 
-Check exported inference against the original on fixed inputs. Profile before optimization and recheck behavior afterward. Bound inference time, validate outputs, and retain a fallback. Keep online updates reversible and retest old behavior against frozen checkpoints after learning new tasks.
+Compare methods on the same unseen cases with equal information and budgets. Report variation
+across independent training runs separately from repeated evaluations of one checkpoint.
 
-If training or measurement is blocked, name the missing input or tool and provide unexecuted steps.
+Examine costly errors by group. For probability estimates, compare predictions with observed
+frequencies. Interpret the effect size and uncertainty against a practical threshold. Better
+predictions alone say little about the user's experience.
+
+During final verification, compare exported predictions with the original on fixed inputs
+and measure end-to-end cost. Set an inference deadline. Fall back to a known rule on timeout
+or invalid output. Retain the simpler method when the gain cannot justify its cost. Identify
+missing measurements and any training or deployment checks left unrun.

@@ -1,26 +1,42 @@
 ---
 name: research
-description: "Investigate prior work, compare published methods, or assess a novelty claim. Use for questions that need original sources; designing a new experiment or auditing only supplied evidence is a different task."
+description: "Evaluate prior work or datasets for a technical question and assess how far the evidence supports a novelty claim."
 ---
 
 # Research
 
-Turn the request into a question about an observable outcome. Search for the mechanism as well as the application's terminology.
+What finding would change the decision? Define the mechanism under study and the population
+or workload it applies to. Specify the comparison and an observable outcome.
 
-Follow close matches back to original methods and results. Verify the authors, title, date, and version. Look for replications, corrections, and contradictory findings, while respecting limits on browsing and source selection.
+Search for the mechanism under names used outside the application. Follow citations back to
+the original methods. Check later work for replications and conflicting results, including
+any corrections to the original publication. Respect access and browsing restrictions. If
+access is unavailable, use the supplied material and give precise queries for the missing
+evidence. Never invent citations.
 
-## Compare evidence
+Where coverage affects the conclusion, record when and where you searched and which terms
+you used. Verify the title and authors against the primary source for the version and date
+cited. Each consequential claim needs a link to a result or passage. Say when you had only
+an abstract or a secondary account and identify references you could not inspect.
 
-Record what each system could observe, its baseline, evaluation conditions, and computing requirements. Check differences in tasks, populations, input access, and budgets before attributing a score difference to the method. Keep incompatible scores separate.
+## Weigh the evidence
 
-A developer's account can document an implementation; a controlled comparison can test its effect. Distinguish direct evidence from analogy. A single demonstration provides little evidence of reliability.
+A developer's account may establish how a system works. To judge its effect, look for
+comparisons with credible controls. Did the methods have access to the same information
+and comparable budgets? Examine how sampling and failures affect the estimate and its
+uncertainty. If conditions differ, keep incompatible scores separate. Do those differences
+explain the disagreement? Report any conflict the evidence leaves unresolved.
 
-For a proposed learned method, include a simple rule as a baseline and identify the cheapest experiment that could show a benefit. Separate the proposed mechanism from a prediction the test could reject. Before recommending replication, check access to the necessary code, data, observations, and compute.
+For a dataset, trace how the records were collected and whether they represent the intended
+population. Check for missing labels and overlap with training data. Do the access terms
+and license permit the proposed use? Identify what replication would require, including
+code, data, new observations and computing resources.
 
-## Report what the search supports
+For a learned method, look for results against a cheap fixed rule. If a search system added
+query expansion while enlarging its index, seek a comparison that varies expansion alone
+with index size and retrieval budget held fixed.
 
-Support claims that affect the answer with verified sources. For a comparison, a compact table can show methods, findings, resource needs, and limitations. Record search terms and date when coverage matters. Identify inaccessible papers and evidence available only as an abstract.
-
-Name the closest prior approach and the remaining question. A limited search can't establish that an idea is the first of its kind. Without browsing, work from supplied material and provide precise search terms; do not invent citations or treat unverified references as evidence.
-
-For a code-search proposal that combines query expansion with a larger index, look for prior work on both mechanisms. Compare index size and retrieval budget before attributing an improvement to expansion.
+Explain how the proposal differs from the closest prior work. Separate published findings
+from your interpretation and flag any new hypothesis. Suggest the cheapest evidence that
+could settle the remaining question. Limit novelty claims to the search performed. An
+incomplete search cannot establish priority.

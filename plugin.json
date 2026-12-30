@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "artificer",
-  "version": "0.1.0",
-  "description": "Skills for software engineering and experimental research.",
+  "version": "0.2.0",
+  "description": "Software engineering and experimental research skills for coding agents.",
   "author": {
     "name": "Tome.ml"
   },
@@ -11,17 +11,23 @@
       "interface": {
         "displayName": "Artificer",
         "shortDescription": "Engineering and research",
-        "longDescription": "Skills for software engineering and experimental research.",
+        "longDescription": "Artificer helps coding agents follow shared conventions when changing software or checking a release. Its research skills cover study design and the interpretation of model evaluations and simulations.",
         "developerName": "Tome.ml",
         "websiteURL": "https://tome.ml",
         "composerIcon": "./assets/icon.png",
         "logo": "./assets/icon.png",
         "category": "Developer Tools",
-        "capabilities": ["Build and debug software", "Integrate runtime telemetry", "Evaluate models and methods"],
+        "capabilities": [
+          "Implement features and fix defects",
+          "Define coding conventions and module boundaries",
+          "Connect components to a running host",
+          "Check a release and its upgrade path",
+          "Design experiments and evaluate models"
+        ],
         "defaultPrompt": [
           "Fix a log reader that drops the final record when a file has no trailing newline.",
-          "Plan a comparison of two path planners with eight runs and a fixed search budget.",
-          "Review whether a model's accuracy depends on information unavailable at prediction time."
+          "Plan a study comparing two path planners with eight runs and a fixed search budget.",
+          "Check whether the model's reported accuracy relies on data unavailable at prediction time."
         ]
       }
     }
@@ -29,6 +35,9 @@
   "license": "MIT",
   "keywords": [
     "software-engineering",
+    "coding-standards",
+    "verification",
+    "release",
     "runtime-integration",
     "telemetry",
     "machine-learning",

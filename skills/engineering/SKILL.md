@@ -1,24 +1,38 @@
 ---
 name: engineering
-description: "Implement software features, fix defects, or investigate performance bottlenecks. Use for code changes with executable checks, not a review without a known defect or a plan for an unrun study."
+description: "Implement a feature or fix a software defect, including a measured performance bottleneck."
 ---
 
 # Engineering
 
-Make the smallest change that meets the requirement. Read the project instructions, affected code, callers, and build tools before choosing an approach.
+Describe the change from the caller's perspective. What should happen on success or failure?
+Which behavior must stay compatible? Read the project instructions and nearby code with its
+tests. Follow the build rules to find consumers you might miss in a source search, including
+packaged clients and bindings for other languages.
 
-## Establish the failure
+For a defect, trace a minimal input to the first point where the result goes wrong. That input
+becomes the regression case. Preserve useful errors and stack traces. For comparison, keep
+the original revision accessible with any relevant local changes, using a disposable copy
+if necessary.
 
-Reproduce the defect with a small input before editing. Preserve the error and stack trace for a crash. Test each suspected cause separately. Use a disposable copy of persistent data when a test could alter it.
+Fix the cause in the code that owns the behavior. Extend the existing implementation where
+practical. A new dependency needs a concrete use that available libraries cannot reasonably
+support. Update affected callers along with their fixtures and documentation. When removing
+obsolete code, preserve existing checks and public contracts unless the request authorizes
+a change.
 
-## Implement and verify
+For performance work, define a representative workload and a budget with units. Treat a
+suspected bottleneck as a hypothesis. If profiling must wait, save the unchanged baseline and
+its inputs. Profile that version in final verification before relying on the diagnosis.
+Compare the same workload after the change. Include costs such as allocations or time blocked
+on I/O when they affect the caller's latency.
 
-- Use the project's language and test tools. Python is a reasonable default for new offline analysis when the project has no convention. Add a dependency only for a recurring need existing tools can't meet.
-- Keep external APIs, file formats, and platform assumptions at explicit boundaries. Verify compatibility against the relevant version's documentation.
-- Test the reproducing case, normal behavior, and a relevant boundary or failure. Preserve existing checks. Mocks test your interface contract; claims about a dependency require an integration test.
+Unless instructed otherwise, defer execution to final verification. Use disposable fixtures
+to protect persistent data. When practical, demonstrate the failure on the original and run
+the same case against the fix. Exercise the public interface beyond the reported case. For
+a reader that drops an unterminated last record, check empty input and supported line endings.
+Make sure spaces and blank records survive.
 
-For performance work, profile a representative workload first. Set a latency or memory budget with units, change one measured cause, and compare the same workload before and after. Include allocations or I/O when relevant. Shorter code alone is not evidence of a speedup.
-
-Return the change with a reproduction command and expected output. Report the checks actually run and any resource tradeoff. If execution is blocked, identify the missing environment or tool and give the remaining command without claiming a result.
-
-If a line reader drops the final record in a file without a trailing newline, reproduce that case before editing. Include empty input and blank records in the regression checks so the fix does not silently discard valid data.
+Correct any failures within scope and repeat affected checks. The caller needs to know what
+changed and how to reproduce it. Give the command with its actual result. If a prerequisite
+is missing, say what remains unverified. A mock cannot establish how a live host behaves.

@@ -1,26 +1,50 @@
 ---
 name: benchmarking
-description: "Compare measured results for software systems or models, including quality, latency, memory, and uncertainty. Use for existing measurements; an unrun study or a single-code-path optimization is a different task."
+description: "Compare quality or performance using new or supplied measurements. Estimate the size and uncertainty of the difference."
 ---
 
 # Benchmarking
 
-Start with the decision the measurements should inform. Check units, denominators, time windows, and whether larger or smaller values are better.
+What is the smallest difference that would justify a change? Choose a representative workload
+and a credible baseline. Each measure needs a unit and denominator over a stated time window.
+Specify which direction counts as improvement. With supplied results, identify missing controls
+before interpreting a gap.
 
-## Make the comparison valid
+## Comparable runs
 
-Identify the independent unit, such as a participant, dataset, or training run. Requests in one session may share history. Compare matched runs as pairs; distinguish repeated evaluation of one trained model from separate training runs.
+Confirm both implementations do equivalent work. Match inputs, information access, build
+modes, budgets, concurrency and cache state. Record revisions, commands, seeds, hardware,
+software versions and the backend actually used.
 
-Hold scenarios, input access, settings, and budgets constant. Record versions, hardware, seeds, and run commands. For speed tests, account for warmup and startup costs, vary run order, and measure logging overhead. Synchronize asynchronous GPU work at measurement boundaries or use device timing tools.
+Vary run order across repetitions under explicit warmup and reset rules. If startup matters,
+report it separately. Measure instrumentation overhead. For asynchronous work, use device
+timers or synchronize at the timing boundaries.
 
-Report sample count and median, with a tail measure only when the sample supports it. Separate inference time from observation-to-action delay, and host RAM from device memory. Account for every attempted trial as completed, failed, or missing. Report completion alongside speed, and explain how excluding failed pairs affects the comparison.
+State exactly what the timer covers. Inference may account for only part of end-to-end
+latency. Give the sample count with the median and a measure of variation. Reserve tail
+percentiles for samples large enough to support them. Express throughput as completed work
+per unit time at the stated load.
 
-## Quantify the difference
+Name the memory tool and distinguish peaks from cumulative totals. For a change in memory
+use, give the baseline. Traced allocations alone cannot establish total process memory.
+Report host RAM separately from device memory.
 
-Give raw values and absolute differences with units. Express rate changes in percentage points and name the denominator for relative changes. Check one calculation by hand.
+Account for every attempt without double counting. Distinguish completion from success and
+show how failures and timeouts enter each denominator. Identify missing observations.
+Timing only successful attempts cannot establish an overall speedup.
 
-Show variation across units. For small samples, retain individual observations or a range. If an interval is justified, state its confidence level and calculation method; resample at the independent unit. Statistical significance does not establish practical value, and an inconclusive difference does not prove equivalence. Test unfamiliar scenarios before claiming generalization.
+## Interpreting a difference
 
-Lead the result with the measured difference and its main tradeoff. Include a failure case and the inputs needed to repeat the measurement. State which missing observations prevent a decision.
+Pair matched cases and estimate uncertainty across independent units, such as datasets or
+training runs. Repeats from one session or checkpoint belong together. With few units, show
+individual differences or a range. For intervals, state the method and level. When bootstrapping,
+resample whole independent units to preserve dependence within each one.
 
-An increase from 8 successes in 10 trials to 9 in 10 is 10 percentage points, or 12.5% relative to the original rate. If the slower attempts timed out, a faster average among successful attempts still can't establish an overall speedup.
+Report raw values and absolute changes in consistent units. A rise from 8/10 to 9/10 adds
+10 percentage points, a 12.5% increase relative to the baseline rate. Relative change is
+undefined at a zero baseline. Check a calculation against the original observations.
+
+Weigh the measured difference against the practical cost of changing systems. Retain
+regressions and negative results. An inconclusive result leaves equivalence open. A favorable
+run or shorter source code cannot establish a gain. Include the inputs needed to reproduce
+the comparison and limit conclusions to the workloads tested.

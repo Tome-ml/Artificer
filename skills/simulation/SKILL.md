@@ -1,24 +1,51 @@
 ---
 name: simulation
-description: "Build a repeatable offline simulation, test environment, or event replay. Use to control state and reproduce behavior; connecting to a running application requires runtime integration."
+description: "Build an offline simulation or event replay and check whether resets and restored snapshots reproduce the expected behavior."
 ---
 
 # Simulation
 
-Use the project's runner to build the smallest scenario that reproduces the behavior. Without a suitable runner, a short Python fixture may be enough; add a framework adapter only when a consuming tool requires it.
+The scenario should run without live host callbacks. Use the project's runner or a small
+fixture. A framework adapter needs a real consumer.
 
-## Scenario contract
+## What changes on each step?
 
-Define initial state, observations, allowed actions, event order, time units, and stop conditions. Make reset/step outputs explicit. Keep evaluator-only facts separate from observations available to the system under test. Translate application-specific events at the boundary and state which assumptions limit transfer to a running application.
+Each state variable needs an owner and an initial value. Define the inputs and outputs of
+reset and step, including allowed actions and stop conditions. Facts known only to the
+evaluator must stay out of the simulated observations.
 
-Specify what resets between trials and what persists between sessions. Control the clock and random choices where possible. Use separate random streams for external events and system choices if consuming one could change the other.
+Define time units and event order within a tick, including how to handle late or repeated
+events. An event may become observable long after it occurred. Apply delayed feedback to the
+decision that produced it.
 
-## Replay checks
+State what a rejected action can change. Suppose a cooldown permits an action at or after
+the ready tick. An attempt just before that tick must leave it unchanged. Try twice at the
+ready tick to check whether the first success starts the next cooldown immediately.
 
-1. Record the scenario version, settings, and starting random state. Version the event schema and retain external inputs and action order; a seed alone can't reproduce nondeterministic external events.
-2. Log enough to locate the first meaningful difference: simulation step, component, observation, action, and outcome. Use anonymous identifiers and bound trace size. Distinguish completion, time limit, crash, and missing records.
-3. Replay twice from a clean start, with an unrelated trial between replays to expose leftover state. Change an input that should change the result. If exact replay is impossible, define a tolerance and identify what varies.
+## What must a replay preserve?
 
-Return the runnable scenario with a replay command and expected versus observed output. Preserve a minimal failing trace. Mark steps not run and any live-application behavior left untested.
+Control the clock while retaining intentional randomness. Record external inputs and random
+state alongside seeds. If a choice would otherwise change future external events, use separate
+random streams.
 
-A cooldown based on wall time may expire at different simulation steps on replay. Supply a tick-based clock or record the external timing input, then verify the same action sequence from a clean reset.
+Define what survives reset. A snapshot must capture everything needed to resume, including
+the clock, pending events and random streams. Version snapshots and event records. Validate
+a restore before replacing live state.
+
+During final verification, run the same trace twice with an unrelated trial in between.
+Reset before every trial. As a separate check, change one input that should affect the
+result. Distinguish completion, timeout, crash and missing records.
+
+Where snapshots are supported, compare the next transitions after restore with an uninterrupted
+run. Include historical snapshots and invalid versions. A failed restore must preserve the
+previous state.
+
+Compare runtimes on identical inputs and retain independent reference implementations.
+Discrete decisions and event order should agree exactly. Numerical tolerances depend on the
+model's precision and units. For stochastic claims, compare distributions across trials.
+
+Include the scenario version and settings with the replay command. Report expected and
+observed outcomes, noting unrun checks. If results differ, show the first divergence in a
+short anonymized trace. A repeatable replay still needs independent observations to establish
+how well it represents real behavior. Label synthetic data and explain which assumptions
+limit transfer.

@@ -1,26 +1,48 @@
 # Working on Artificer
 
-Use the simplest reliable method to solve the problem. Explain enough for another developer to check or repeat the work.
+Artificer gives coding agents portable guidance for software engineering and experimental
+research. Write defaults that respect the user's request and the project's requirements.
 
-## Make skills portable
+## Write a standalone skill
 
-- Give each skill one job, described with a concrete verb and a named decision or deliverable.
-- A skill must work when copied on its own. Do not require this file, another skill, or a prescribed sequence.
-- Put it in `skills/<name>/SKILL.md`. Use only `name` and `description` in the YAML header, with the name matching its folder exactly.
-- Keep application code, data, and environment setup in the consuming project. Add supporting files only for a recurring task that benefits from them.
+Each skill covers one decision or deliverable. Start its description with a concrete verb
+that distinguishes the result from nearby tasks. The body should explain how to make the
+decision and how to tell when the work is complete.
 
-## Write for the reader
+In `skills/<name>/SKILL.md`, the name must match the folder exactly. Use lowercase letters
+or digits with single hyphens between words. The frontmatter between `---` lines contains
+only `name: <name>` followed by `description: "..."` on the next line. Quote the description
+as a single JSON string.
 
-Lead with the answer or action. Write plain, precise technical prose. Explain essential terms and cut repetition.
+A copied folder must work without this file or other skills. Avoid dependencies on private
+infrastructure or a prescribed sequence. Application code and data belong in the consuming
+project with its setup instructions. Before adding a resource, check the package allowlist
+and tests. The resource must solve a recurring problem the text cannot handle.
 
-- For documentation, show a minimal working example and its expected result. Explain a likely failure and how to recover.
-- For results, report counts and units with a useful comparison. Separate observations from estimates and planned work. State what remains unknown.
-- For errors, explain the effect and the next action: "The log has no timestamps. Turn on event timing and rerun to measure delays."
-- Prefer clear names in code. Keep comments for intent or constraints the code can't express. Preserve license notices and required tool directives.
+Use plain technical English without formulaic introductions or rhetorical triads. Check for
+patterns that span sentences, keeping lists where each item matters. A minimal example should show
+the expected result and how to recover from a likely failure. Give counts and units for
+comparisons, distinguishing measurements from estimates and planned work.
 
-## Check a change
+Reserve source comments for non-obvious constraints. Preserve licenses and tool directives.
 
-1. Read the affected files and existing tools before editing. Reuse code, keep changes local, and preserve correctness checks. Add a dependency only for a demonstrated recurring need.
-2. Check revised skills against a realistic request and a nearby task that belongs elsewhere. Test each skill on its own. Distinguish file validation from observed assistant behavior.
-3. Check the manifest, folder names, links, and examples. Build release packages twice from the same source snapshot. Exclude private data and local settings.
-4. Report the change, actual test results, and anything not verified. Never claim an unrun check passed.
+## Maintain the repository
+
+Keep the skill index and installation instructions in [README.md](README.md). Development
+tools belong in `scripts/` and regression cases in `tests/`. Reuse existing tools unless a
+recurring need justifies a dependency. Preserve unrelated changes.
+
+Read tests and prepare coverage during implementation. When adding a skill, update the
+inventory and add a realistic request with a nearby counterexample in `tests/scenarios.json`.
+Review the description against both tasks.
+
+Unless explicitly directed otherwise, defer executable checks to final verification.
+The [check and package instructions](README.md#check-and-package) cover the manifest and
+local links. Also try the examples and copy each changed skill into a clean project on its
+own. Reread generated prose in context. When reporting results, distinguish file checks and
+scenario review from observed assistant behavior. Include failures and unverified work.
+
+Only `plugin.json` sets the release version. Compare ZIPs and checksums from two builds with
+identical inputs. Inspect the package for private data or local settings and make sure
+development files stay out. A push to `main` can publish the release. Keep preparation local
+unless publication is authorized.

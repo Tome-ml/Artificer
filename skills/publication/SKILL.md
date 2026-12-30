@@ -1,24 +1,54 @@
 ---
 name: publication
-description: "Write or edit technical documentation, research reports, model cards, or release notes from supplied evidence. Use for finished text; finding original sources or verifying an unsettled claim requires separate investigation."
+description: "Write or edit technical documentation and user messages. Turn established findings into research reports or release notes."
 ---
 
 # Publication
 
-Put the finding or action first. Match the audience, requested format, and length, defining terms the reader needs.
+Start with what the reader needs to do or decide. In a research report, lead with the finding
+and the limit that most affects its interpretation. Use the product's terminology and define
+unfamiliar terms once.
 
-## Evidence and scope
+## Where the details belong
 
-Support claims that affect the conclusion with observations, calculations, runs, or sources. Label synthetic examples and planned work; never invent results or citations. For research, identify the comparison and number of independent cases, with units, uncertainty, and the main limitation. Say whether observations came from simulations or people.
+The README should cover installation and the shortest useful example with its expected result.
+Link to the contributor guide for development setup and checks. Host requirements and lifecycle
+details belong alongside troubleshooting in the integration guide.
 
-For documentation, give the shortest working example, expected output, and recovery from a likely failure. Mark untested commands. For a model card, describe intended use, training data, failure cases, and runtime needs. Preserve code, commands, paths, and link targets unless changing them is part of the request.
+Document the API from the caller's perspective. Include units and side effects, especially
+what happens on failure. An error message should give the reader a way forward. For example,
+"The log has no timestamps. Enable event timing and record another run to measure delays."
 
-## Reproduction and release
+Release notes should explain what changes for users and whether they need to take action.
+For a model card, relate intended use to the training data. Describe known failures and what
+the model needs at runtime.
 
-Record the relevant versions, settings, and random seeds needed to repeat the work. A research or code release needs a source revision or content hash, environment setup, reproducible input, run/evaluation commands, raw results or a retrieval path, and artifact checksums. State the data, code, and model licenses separately when they differ. Verify redistribution permission and exclude proprietary files, personal data, credentials, and local paths; provide acquisition or synthetic-fixture instructions instead.
+## Evidence and reproduction
 
-Test the smallest documented example from a clean directory when possible. Build archives from the same source snapshot and inspect their contents. Identify omitted artifacts and unrun reproduction steps. A successful reproduction claim requires an actual run.
+Report the comparison in the original units. How many independent observations support it,
+and how uncertain is the estimate? Label simulated data explicitly and keep planned analyses
+separate from results.
 
-Return finished copy with unresolved source questions separate. Check numbers against their sources, including chart labels. Remove repeated explanations and unsupported promotion. Publish externally only when explicitly requested.
+Check calculations and chart labels against the underlying data. A claim should survive a
+reread of its cited source, including any qualifications. Lower prediction error alone cannot
+tell you how much time operators saved. Omit unsupported claims and never invent findings
+or citations.
 
-A model evaluated on one machine for one day can report that result and its conditions. A claim of fleet-wide reliability needs evidence beyond that sample.
+Document data provenance and reproduction commands with the methods. Specify the source and
+data revisions. A reader also needs the environment settings and random seeds. Link to results
+or checksums. Before sharing, remove private details and check permissions for each artifact.
+Code and model weights may have different licenses from the data.
+
+## Editing
+
+When editing formulaic AI prose, replace sales claims and artificial contrasts with specific
+facts. Cut empty introductions and conclusions that repeat the opening. Use headings and
+emphasis for navigation.
+
+Check for rhetorical triads across sentences as well as within lists. If an item adds only
+rhythm, cut it. If one action depends on another, explain the dependency. Keep complete
+technical enumerations.
+
+During final verification, check paths and links. Run examples in a clean environment before
+calling them verified. Label untested steps and list missing sources or release inputs apart
+from the finished copy. Publish only with authorization.
