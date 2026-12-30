@@ -1,6 +1,7 @@
 import hashlib
 import io
 import json
+import os
 import shutil
 import struct
 import subprocess
@@ -8,15 +9,19 @@ import sys
 import tempfile
 import unittest
 import zlib
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from markdown_it import MarkdownIt
 
 SOURCE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SOURCE / "scripts"))
+import evaluate
+import release
 from package import package_bytes
-from validate import check_links, read_json, skill_metadata, validate
+from validate import check_links, read_json, read_scenarios, skill_metadata, validate
 
 EXPECTED_SKILLS = {
     "architecture",
@@ -94,17 +99,21 @@ class PackageChecks(unittest.TestCase):
             self.assertIn(f"skills/{name}/SKILL.md", links)
 
     def test_scenarios_cover_current_skills_without_dangling_routes(self):
-        scenarios = read_json(self.root / "tests/scenarios.json")
-        names = {path.parent.name for path in (self.root / "skills").glob("*/SKILL.md")}
-        self.assertEqual({case["skill"] for case in scenarios}, names)
-        self.assertEqual(len(scenarios), len(names))
-        for case in scenarios:
-            self.assertIn(case["nearby_skill"], names)
-            self.assertNotEqual(case["skill"], case["nearby_skill"])
-            self.assertTrue(case["request"].strip())
-            self.assertTrue(case["nearby_request"].strip())
-            self.assertNotEqual(case["request"], case["nearby_request"])
-            self.assertTrue(case["checks"])
+        scenarios = read_scenarios(self.root)
+        self.assertCountEqual([case["skill"] for case in scenarios], EXPECTED_SKILLS)
+        path = self.root / "tests/scenarios.json"
+        for invalid in (scenarios[:-1], scenarios + scenarios[:1], None):
+            path.write_text(json.dumps(invalid), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                read_scenarios(self.root)
+        for change in (dict(skill=None), dict(nearby_skill="unknown"), dict(request=" "),
+                       dict(nearby_skill=scenarios[0]["skill"]), dict(checks=[]),
+                       dict(nearby_checks=[""]), dict(nearby_request=scenarios[0]["request"])):
+            with self.subTest(change=change):
+                path.write_text(json.dumps([scenarios[0] | change, *scenarios[1:]]),
+                                encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    validate(self.root)
 
     def test_invalid_release_version_fails(self):
         self.edit_manifest(lambda data: data.update(version="v1.2"))
@@ -240,7 +249,7 @@ class PackageChecks(unittest.TestCase):
         for target in (path.as_uri(), path.as_uri().replace("file:///", "file://localhost/"),
                        path.as_posix(), str(path), path.as_posix().replace(":", "%3A")):
             with self.subTest(target=target):
-                path.write_text(original + f"\n[self]({target})\n", encoding="utf-8")
+                path.write_text(original + f"\n[self](<{target}>)\n", encoding="utf-8")
                 with self.assertRaises(ValueError):
                     check_links(path, path.parent)
         path.write_text(original + "\n[self](SKILL.md)\n[web](https://example.com/guide)\n",
@@ -268,8 +277,9 @@ class PackageChecks(unittest.TestCase):
     @unittest.skipUnless(sys.platform == "win32", "Windows drive paths")
     def test_windows_drive_paths_respect_skill_boundary(self):
         path = self.root / "skills/audit/SKILL.md"
-        path.write_text(path.read_text(encoding="utf-8")
-                        + f"\n[setup]({(self.root / 'AGENTS.md').as_posix()})\n", encoding="utf-8")
+        target = (self.root / "AGENTS.md").as_posix()
+        path.write_text(path.read_text(encoding="utf-8") + f"\n[setup](<{target}>)\n",
+                        encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "invalid local link .*relative path"):
             package_bytes(self.root)
 
@@ -358,7 +368,7 @@ class PackageChecks(unittest.TestCase):
             validate(self.root)
 
     def test_package_checksum_is_portable(self):
-        output = self.root / "dist"
+        output = self.root / "build with spaces"
         subprocess.run([sys.executable, str(SOURCE / "scripts/package.py"), "--output", str(output)],
                        check=True, capture_output=True)
         manifest = read_json(SOURCE / "plugin.json")
@@ -373,12 +383,18 @@ class PackageChecks(unittest.TestCase):
     def test_archive_is_repeatable_and_excludes_private_settings(self):
         (self.root / ".env").write_text("PRIVATE=fixture", encoding="utf-8")
         (self.root / "local-settings.json").write_text("{}", encoding="utf-8")
+        (self.root / "results.json").write_text("{}", encoding="utf-8")
+        shutil.copytree(SOURCE / "scripts", self.root / "scripts")
         first = package_bytes(self.root)
         self.assertEqual(first, package_bytes(self.root))
         with ZipFile(io.BytesIO(first)) as archive:
             expected = {"plugin.json", "LICENSE", "README.md", "assets/icon.png"}
             expected.update(f"skills/{name}/SKILL.md" for name in EXPECTED_SKILLS)
-            self.assertCountEqual(archive.namelist(), expected)
+            self.assertEqual(archive.namelist(), sorted(expected))
+            self.assertIn(validate(self.root)[1].encode(), archive.read("README.md"))
+            for entry in archive.infolist():
+                self.assertEqual(entry.date_time, (1980, 1, 1, 0, 0, 0))
+                self.assertEqual(entry.external_attr >> 16, 0o100644)
             self.assertIsNone(archive.testzip())
             self.assertNotIn(b"PRIVATE=fixture", first)
             self.assertNotIn(b"docs/", archive.read("README.md"))
@@ -403,6 +419,205 @@ class PackageChecks(unittest.TestCase):
             archive.extractall(unpacked)
         for document in unpacked.rglob("*.md"):
             check_links(document, document.parent if document.name == "SKILL.md" else unpacked)
+
+
+class EvaluationChecks(unittest.TestCase):
+    def cli(self, *args):
+        output = io.StringIO()
+        with patch.object(sys, "argv", ["evaluate.py", *args, "--json"]), \
+                patch.object(evaluate, "revision", return_value={}), \
+                redirect_stdout(output), redirect_stderr(io.StringIO()):
+            code = evaluate.main()
+        return code, json.loads(output.getvalue())
+
+    @patch.object(evaluate, "run_codex", side_effect=AssertionError("unexpected live run"))
+    def test_list_and_select_without_execution(self, _):
+        code, index = self.cli()
+        self.assertEqual(code, 0)
+        self.assertEqual(set(index), {f"{skill}.{kind}" for skill in EXPECTED_SKILLS
+                                      for kind in ("positive", "nearby")})
+        code, summary = self.cli("all")
+        self.assertEqual(code, 3)
+        self.assertEqual(summary["version"], read_json(SOURCE / "plugin.json")["version"])
+        self.assertEqual(len(summary["results"]), len(index))
+        for result in summary["results"]:
+            self.assertEqual(result["status"], "unverified")
+            self.assertEqual(result["selection"], "unobserved")
+            self.assertTrue(result["checks"])
+        pair = self.cli("engineering")[1]["results"]
+        self.assertEqual([item["skill"] for item in pair], ["engineering", "audit"])
+        self.assertEqual(self.cli("engineering.nearby")[1]["results"], pair[1:])
+
+    @patch.object(evaluate, "run_codex", side_effect=AssertionError("unexpected live run"))
+    def test_invalid_input_and_nested_runs_stop_before_execution(self, _):
+        for args in (("missing",), ("all", "--codex", " "), ("--codex", "model")):
+            with self.assertRaises(SystemExit) as error:
+                self.cli(*args)
+            self.assertEqual(error.exception.code, 2)
+        with patch.dict(os.environ, {evaluate.CHILD: "1"}), self.assertRaises(SystemExit):
+            self.cli("all", "--codex", "model")
+
+    def test_manual_outcomes_need_evidence(self):
+        for status, code in (("passed", 0), ("failed", 1), ("blocked", 2),
+                             ("unverified", 3), ("skipped", 3), ("requires human review", 3)):
+            with patch("builtins.input", side_effect=[status, "audit", "review note"]):
+                actual, summary = self.cli("engineering.nearby", "--record")
+            self.assertEqual(actual, code)
+            self.assertEqual(summary["results"][0]["selection"], "audit")
+        for answers in (["unknown"], ["passed", "", " "]):
+            with patch("builtins.input", side_effect=answers), self.assertRaises(SystemExit):
+                self.cli("engineering.positive", "--record")
+
+    @patch("evaluate.shutil.which", return_value=None)
+    def test_missing_codex_is_blocked(self, _):
+        code, summary = self.cli("audit.positive", "--codex", "model")
+        self.assertEqual(code, 2)
+        self.assertEqual(summary["results"][0]["status"], "blocked")
+
+    @patch("evaluate.shutil.which", return_value="codex")
+    @patch("evaluate.subprocess.run", side_effect=AssertionError("unexpected live run"))
+    def test_reject_temp_workspace_inside_a_repository(self, run, _):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(tempfile, "tempdir", tmp):
+            (Path(tmp) / ".git").mkdir()
+            status, reason, _ = evaluate.run_codex("request", "model")
+            self.assertEqual(status, "blocked")
+            self.assertIn("outside Git", reason)
+            self.assertEqual(list(Path(tmp).iterdir()), [Path(tmp) / ".git"])
+            run.assert_not_called()
+
+    @patch("evaluate.shutil.which", return_value="codex")
+    @patch("evaluate.subprocess.run")
+    def test_isolated_prompts_and_ungraded_output(self, run, _):
+        projects = []
+        case = next(c for c in read_scenarios(SOURCE) if c["skill"] == "engineering")
+
+        def respond(command, cwd, env, **kwargs):
+            if "login" in command:
+                return subprocess.CompletedProcess(command, 0, b"", b"Logged in using ChatGPT")
+            projects.append(cwd)
+            self.assertFalse(cwd.is_relative_to(SOURCE))
+            self.assertEqual(set(cwd.iterdir()), {cwd / ".agents"})
+            copies = (cwd / ".agents/skills").glob("*/SKILL.md")
+            self.assertCountEqual([p.parent.name for p in copies], EXPECTED_SKILLS)
+            self.assertIn(evaluate.CHILD, env)
+            self.assertNotIn("OPENAI_API_KEY", env)
+            self.assertIn("--ignore-user-config", command)
+            self.assertIn("read-only", command)
+            self.assertIn("multi_agent", command)
+            self.assertIn("--no-subagents", command)
+            self.assertIn("multi_agent_v2", command)
+            self.assertIn("shell_tool", command)
+            prefix = "" if len(projects) == 1 else "$audit "
+            self.assertEqual(kwargs["input"].decode(), prefix + case["nearby_request"])
+            return subprocess.CompletedProcess(command, 0, b"private answer", b"private details")
+
+        run.side_effect = respond
+        for flags in ([], ["--explicit"]):
+            code, summary = self.cli("engineering.nearby", "--codex", "model", *flags)
+            self.assertEqual(code, 3)
+            result = summary["results"][0]
+            self.assertEqual(result["status"], "requires human review")
+            self.assertEqual(result["selection"], "unobserved")
+            self.assertEqual(result["checks"], case["nearby_checks"])
+            self.assertNotIn("private", json.dumps(summary))
+            self.assertFalse(projects[-1].parent.exists())
+        self.assertNotEqual(*projects)
+
+    @patch("evaluate.shutil.which", return_value="codex")
+    @patch("evaluate.subprocess.run")
+    def test_execution_problems_are_not_behavioral_failures(self, run, _):
+        login = subprocess.CompletedProcess([], 0, b"", b"Logged in using ChatGPT")
+        for failure in (OSError("private"), subprocess.TimeoutExpired("private", 1),
+                        subprocess.CompletedProcess([], 1, b"", b"private"),
+                        subprocess.CompletedProcess([], 0, b"", b"")):
+            run.side_effect = [login, failure]
+            code, summary = self.cli("audit.positive", "--codex", "model")
+            self.assertEqual(code, 2)
+            self.assertNotIn("private", json.dumps(summary))
+            self.assertFalse(run.call_args.kwargs["cwd"].parent.exists())
+        run.side_effect = [subprocess.CompletedProcess([], 0, b"", b"API key")]
+        self.assertEqual(self.cli("audit.positive", "--codex", "model")[0], 2)
+
+
+class ReleaseChecks(unittest.TestCase):
+    def test_only_validated_artifacts_from_the_same_version(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copyfile(SOURCE / "plugin.json", root / "plugin.json")
+            version = read_json(root / "plugin.json")["version"]
+            (root / "dist").mkdir()
+            archive = root / "dist" / f"artificer-{version}.zip"
+            checksum = archive.with_suffix(".zip.sha256")
+            archive.write_bytes(package_bytes(SOURCE))
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            with self.assertRaises(ValueError):
+                release.artifacts(root, digest)
+            checksum.write_bytes(f"{digest}  {archive.name}\n".encode())
+            self.assertEqual(release.artifacts(root, digest), (f"v{version}", archive, checksum))
+            with self.assertRaises(ValueError):
+                release.artifacts(root, "0" * 64)
+            extra = root / "dist/other.zip"
+            extra.touch()
+            with self.assertRaises(ValueError):
+                release.artifacts(root, digest)
+            extra.unlink()
+            checksum.write_bytes(f"{digest}  other.zip\n".encode())
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                release.artifacts(root, digest)
+            with ZipFile(archive, "w") as package:
+                package.writestr("plugin.json", json.dumps({"version": "9.9.9"}))
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            checksum.write_bytes(f"{digest}  {archive.name}\n".encode())
+            with self.assertRaisesRegex(ValueError, "manifest"):
+                release.artifacts(root, digest)
+
+    @patch("release.subprocess.run")
+    @patch("release.subprocess.check_output")
+    def test_preserve_releases_and_stop_on_uncertain_state(self, lookup, run):
+        args = ("v1", "one.zip", "one.zip.sha256", "abc")
+        lookup.return_value = b'[[], [{"tag_name":"v1","draft":false}]]'
+        release.publish(*args)
+        lookup.return_value = b'[[{"tag_name":"v1","draft":true}]]'
+        with self.assertRaisesRegex(ValueError, "draft"):
+            release.publish(*args)
+        lookup.return_value = b'{}'
+        with self.assertRaises(ValueError):
+            release.publish(*args)
+        lookup.side_effect = [b"[[]]", b'[[{"name":"v1","commit":{"sha":"def"}}]]']
+        with self.assertRaisesRegex(ValueError, "def"):
+            release.publish(*args)
+        for prior in ([], [b"[[]]"]):
+            lookup.side_effect = [*prior, subprocess.CalledProcessError(1, "gh")]
+            with self.assertRaises(subprocess.CalledProcessError):
+                release.publish(*args)
+        run.assert_not_called()
+
+    @patch("release.subprocess.run")
+    @patch("release.subprocess.check_output")
+    def test_tag_creation_and_matching_retry(self, lookup, run):
+        args = ("v1", "one.zip", "one.zip.sha256", "abc")
+        lookup.return_value = b"[[]]"
+        release.publish(*args)
+        self.assertEqual(run.call_count, 2)
+        self.assertIn("sha=abc", run.call_args_list[0].args[0])
+        create = run.call_args
+        self.assertTrue(create.kwargs["check"])
+        self.assertIn("--verify-tag", create.args[0])
+        self.assertEqual(create.args[0][3:6], list(args[:3]))
+        run.reset_mock()
+        lookup.side_effect = [b"[[]]", b'[[{"name":"v1","commit":{"sha":"abc"}}]]']
+        release.publish(*args)
+        self.assertEqual(run.call_args_list, [create])
+
+    @patch("release.subprocess.run")
+    @patch("release.listing", return_value=[])
+    def test_failed_tag_creation_cannot_publish(self, _, run):
+        run.side_effect = subprocess.CalledProcessError(1, "gh")
+        with self.assertRaises(subprocess.CalledProcessError):
+            release.publish("v1", "one.zip", "one.zip.sha256", "abc")
+        run.assert_called_once()
+        self.assertTrue(run.call_args.kwargs["check"])
+        self.assertNotIn("release", run.call_args.args[0])
 
 
 if __name__ == "__main__":

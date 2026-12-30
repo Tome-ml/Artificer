@@ -100,6 +100,34 @@ def source_digest(root):
     return digest.hexdigest()
 
 
+def read_scenarios(root):
+    cases = read_json(root / "tests/scenarios.json")
+    skills = {path.parent.name for path in (root / "skills").glob("*/SKILL.md")}
+    require(isinstance(cases, list) and cases, "Provide a scenario pair for each skill")
+    seen = set()
+    for case in cases:
+        require(isinstance(case, dict), "Each scenario pair must be an object")
+        for key in ("skill", "nearby_skill"):
+            name = case.get(key)
+            require(isinstance(name, str) and name in skills, f"Unknown {key}: {name}")
+        skill = case["skill"]
+        require(skill not in seen, f"Duplicate scenario for {skill}")
+        seen.add(skill)
+        require(skill != case["nearby_skill"], f"{skill}: choose a different nearby skill")
+        for prefix in ("", "nearby_"):
+            request = case.get(prefix + "request")
+            checks = case.get(prefix + "checks")
+            require(isinstance(request, str) and request.strip(),
+                    f"{skill}: missing {prefix}request")
+            require(isinstance(checks, list) and checks
+                    and all(isinstance(item, str) and item.strip() for item in checks),
+                    f"{skill}: provide nonempty {prefix}checks")
+        require(case["request"].strip() != case["nearby_request"].strip(),
+                f"{skill}: give the neighboring task a distinct request")
+    require(seen == skills, f"Missing scenarios for {sorted(skills - seen)}")
+    return cases
+
+
 def validate(root):
     root = root.resolve()
     manifest = read_json(root / "plugin.json")
@@ -192,6 +220,7 @@ def validate(root):
     for path in skill_paths:
         skill_metadata(path)
         check_links(path, path.parent)
+    read_scenarios(root)
     docs = [root / "README.md", root / "AGENTS.md", *sorted((root / "docs").rglob("*.md"))]
     for path in docs:
         check_links(path, root)

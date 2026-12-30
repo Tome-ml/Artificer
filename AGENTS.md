@@ -34,7 +34,9 @@ recurring need justifies a dependency. Preserve unrelated changes.
 
 Read tests and prepare coverage during implementation. When adding a skill, update the
 inventory and add a realistic request with a nearby counterexample in `tests/scenarios.json`.
-Review the description against both tasks.
+Review the description against both tasks. Supply self-contained requests and observable
+checks for each. Keep grading criteria out of the prompt. Run live evaluations only when
+requested, separately from deterministic tests. Record selection apart from task quality.
 
 Unless explicitly directed otherwise, defer executable checks to final verification.
 The [check and package instructions](README.md#check-and-package) cover the manifest and

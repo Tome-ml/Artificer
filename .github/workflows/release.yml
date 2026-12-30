@@ -1,24 +1,26 @@
 name: Release
 
 on:
+  pull_request:
   push:
     branches: [main]
 
 permissions:
-  contents: write
-
-concurrency:
-  group: release
-  cancel-in-progress: false
+  contents: read
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  validate:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    outputs:
+      checksum: ${{ steps.package.outputs.checksum }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -28,46 +30,51 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements-dev.txt
 
-      - name: Validate and test
-        run: |
-          python scripts/validate.py
-          python -m unittest discover -s tests -v
+      - run: python scripts/validate.py
+      - run: python -m unittest discover -s tests -v
 
       - name: Build reproducible package
+        id: package
+        if: runner.os == 'Linux'
         run: |
           python scripts/package.py --output "$RUNNER_TEMP/first-build"
           python scripts/package.py
           diff --recursive "$RUNNER_TEMP/first-build" dist
+          cd dist
+          sha256sum --check --strict *.zip.sha256
+          echo "checksum=$(cut -d ' ' -f1 *.zip.sha256)" >> "$GITHUB_OUTPUT"
 
-      - name: Verify checksum
-        working-directory: dist
-        run: sha256sum --check *.zip.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        if: runner.os == 'Linux' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: distribution-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
 
-      - name: Publish release
+  publish:
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          artifact-ids: ${{ needs.validate.outputs.artifact }}
+          merge-multiple: true
+          path: dist
+      - name: Verify and publish
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          version=$(python -c 'import json; from pathlib import Path; print(json.loads(Path("plugin.json").read_text())["version"])')
-          tag="v$version"
-
-          if draft=$(gh release view "$tag" --json isDraft --jq .isDraft); then
-            if [[ "$draft" == true ]]; then
-              echo "::error::Release $tag is still a draft. Finish or delete it before retrying."
-              exit 1
-            fi
-            echo "::notice::Release $tag already exists. Update the version in plugin.json for a new release."
-            exit 0
-          fi
-
-          if tag_commit=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}"); then
-            if [[ "$tag_commit" != "$GITHUB_SHA" ]]; then
-              echo "::error::Tag $tag points to another commit. Update the version in plugin.json."
-              exit 1
-            fi
-          fi
-
-          gh release create "$tag" dist/*.zip dist/*.zip.sha256 \
-            --target "$GITHUB_SHA" \
-            --title "$tag" \
-            --generate-notes
+          VERIFIED_SHA256: ${{ needs.validate.outputs.checksum }}
+        run: python scripts/release.py

@@ -17,16 +17,20 @@ def package_bytes(root):
 Tome.ml's Artificer includes {count} skills for software engineering and experimental research.
 Each skill works on its own. Keep application code and data in the project that uses them.
 
-In ChatGPT, select the installed plugin with `@`. In Codex, copy the `skills/<name>`
-folder into your project's `.agents/skills/` after checking for an existing copy.
-Select the skill from `/skills` or name it with `$<name>` in a request.
+If your client offers the Artificer plugin, install it there. For standalone use in Codex,
+copy a `skills/<name>` folder to your project's `.agents/skills/` or to
+`$HOME/.agents/skills/` for all local projects. Check for existing copies first.
+You can also link individual folders to a maintained checkout.
+
+Codex can select a skill automatically. To request one explicitly in the CLI, use
+`/skills` or name it with `$<name>`.
 
 `$engineering Fix read_records dropping the last record when a file lacks a trailing newline.`
 
 Expect a fix with a regression case and a record of which checks ran. Test installation
 and behavior in the target assistant separately from file validation.
 
-If Codex can't find the skill, check for `.agents/skills/<name>/SKILL.md`.
+If Codex can't find the skill, check the installed folder for `SKILL.md`.
 Make sure the skill is enabled and its name is unique, then restart Codex.
 
 Package-source SHA-256: {digest}

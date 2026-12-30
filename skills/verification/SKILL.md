@@ -1,6 +1,6 @@
 ---
 name: verification
-description: "Plan regression coverage and verify a change against its contracts. Report what passed and where evidence is still missing."
+description: "Plan or add regression coverage and verify an existing change against its contracts. Report what passed and where evidence is still missing."
 ---
 
 # Verification

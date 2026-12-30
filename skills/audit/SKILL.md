@@ -1,6 +1,6 @@
 ---
 name: audit
-description: "Review software or research claims independently. Give a verdict on correctness or release readiness and rank defects by impact."
+description: "Assess software or research claims independently. Give a verdict on correctness or release readiness. Rank defects by impact and reserve repairs for explicit requests."
 ---
 
 # Audit
