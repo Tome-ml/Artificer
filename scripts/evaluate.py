@@ -175,7 +175,8 @@ def exclude_installed_skills(codex_home):
     return "skills.config=[" + ",".join(filters) + "]"
 
 
-def run_codex(request, model, *, skills=None, fixture=None, result=None, keep=None, show=False):
+def run_codex(request, model, *, skills=None, fixture=None, result=None, keep=None, show=False,
+              submission=None):
     executable = shutil.which("codex.exe" if os.name == "nt" else "codex")
     if not executable:
         return "blocked", "Native Codex CLI missing from PATH. Use manual review.", ""
@@ -194,7 +195,7 @@ def run_codex(request, model, *, skills=None, fixture=None, result=None, keep=No
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(content.encode())
                 request += f"\n\nFile {name}\n{content}"
-            request += "\nEdit the files in this workspace directly using apply_patch."
+            request += "\nUse apply_patch for any changes to workspace files."
             before = snapshot(project)
 
         # Windows can discover the real profile's skills even with a temporary USERPROFILE
@@ -256,6 +257,9 @@ def run_codex(request, model, *, skills=None, fixture=None, result=None, keep=No
                 status, reason = grade(fixture, project, before, result, executable, env)
                 if not result["modified"] and b"sandbox failed" in (response.stderr or b"").lower():
                     status, reason = "blocked", "Codex could not apply a sandboxed patch"
+                if status == "passed" and submission is not None:
+                    for name in sorted(fixture["files"].keys() | set(fixture["edit"])):
+                        submission[name] = (project / name).read_bytes().decode()
                 if show and status == "passed":
                     for name in fixture["edit"]:
                         print(name, (project / name).read_text(encoding="utf-8"),
@@ -312,6 +316,19 @@ def review(result):
     if not note:
         raise ValueError("Record evidence or a reason for the outcome")
     result.update(status=status, note=note)
+    if result.get("selection") not in (None, "unobserved"):
+        result["expected_skill_observed"] = result["skill"] in result["selection"].replace(
+            ",", " ").split()
+    if result.get("execution") == "writable":
+        for key in ("unnecessary_edits", "constraint_violations"):
+            count = ask(f"Observed {key.replace('_', ' ')} (count or blank if unknown)?")
+            if count and not count.isdecimal():
+                raise ValueError("Expected a nonnegative count")
+            result[key] = int(count) if count else None
+        regressions = ask("Regression checks (passed, failed, blocked or blank if unknown)?")
+        if regressions not in {"passed", "failed", "blocked", ""}:
+            raise ValueError("Unknown regression outcome")
+        result["regressions"] = regressions or None
 
 
 def comparisons(results):
@@ -348,6 +365,7 @@ def main():
     suite.add_argument("--reviews", action="store_true", help="Review development decisions")
     parser.add_argument("--keep", type=Path, help="Copy submitted fixtures to a new debug folder")
     parser.add_argument("--codex", metavar="MODEL", help="Run Codex CLI with ChatGPT sign-in")
+    parser.add_argument("--repeat", action="store_true", help="Rerun one cleanup on its output")
     parser.add_argument("--record", action="store_true", help="Enter a review for each request")
     parser.add_argument("--json", action="store_true", help="Write a JSON summary to stdout")
     if CHILD in os.environ:
@@ -377,6 +395,10 @@ def main():
             parser.error("Unknown scenario. Run without arguments to list choices.")
         if args.codex is not None and not args.codex.strip():
             parser.error("Specify a Codex model")
+        if args.repeat and not (args.writable and args.codex and len(selected) == 1
+                                and selected[0]["skill"] in {"publication", "comments",
+                                                              "simplification"}):
+            parser.error("--repeat requires one writable cleanup case and --codex")
         context = {"version": read_json(ROOT / "plugin.json")["version"], **revision(),
                    "platform": sys.platform, "environment": "manual", "model": args.codex}
         if args.archive is not None and not args.archive.strip():
@@ -391,7 +413,11 @@ def main():
             context["environment"] = "codex exec, shell disabled, shared sign-in"
         results = []
         for case in selected:
+            repeat = args.repeat and not results
+            submission = {} if repeat else None
             result = {k: v for k, v in case.items() if k not in {"request", "fixture"}}
+            if args.repeat:
+                result["pair"] = None
             result.update(status="unverified", selection="unobserved",
                           execution="writable" if args.writable else "response")
             if args.archive:
@@ -408,7 +434,7 @@ def main():
                 keep = args.keep / case["scenario"] if args.keep else None
                 status, reason, answer = run_codex(
                     case["request"], args.codex, fixture=case.get("fixture"),
-                    result=result, skills=skills, keep=keep, show=show,
+                    result=result, skills=skills, keep=keep, show=show, submission=submission,
                 )
                 result["status"] = status
                 if reason:
@@ -421,6 +447,14 @@ def main():
                     print(result["evidence"], result.get("modified", []), file=sys.stderr)
             if args.record and result["status"] not in {"blocked", "failed"}:
                 review(result)
+            if repeat and result.get("deterministic") == "passed" and result["status"] in {
+                    "passed", "requires human review"}:
+                fixture = {**case["fixture"], "files": submission, "edit": []}
+                selected.append({**case, "scenario": case["scenario"] + ".repeat",
+                                 "pair": None, "fixture": fixture,
+                                 "checks": ["Confirm that no further edits were needed."]})
+            elif args.repeat and results and "modified" in result:
+                result["stable"] = not result["modified"]
             results.append(result)
             if not args.json:
                 print(case["scenario"], result["status"], result["selection"],

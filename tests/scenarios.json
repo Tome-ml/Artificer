@@ -379,6 +379,17 @@
     ],
     "writable": [
       {
+        "id": "direct",
+        "request": "Simplify this module where it helps. Preserve its public API.",
+        "files": {
+          "units.py": "def seconds(minutes):\n    return minutes * 60\n"
+        },
+        "edit": [],
+        "checks": [
+          "Keep the direct conversion unchanged."
+        ]
+      },
+      {
         "id": "loader",
         "request": "Simplify load without changing whitespace handling or validation. Leave the independent oracle alone.",
         "files": {
@@ -423,6 +434,17 @@
       "Explain ties with a concrete example and tell callers how to supply a missing score. Distinguish expected output from executed results"
     ],
     "writable": [
+      {
+        "id": "durable",
+        "request": "Clean up comments in this module. The driver keeps a borrowed pointer until the next tick.",
+        "files": {
+          "driver.py": "def send(driver, data):\n    # Keep the buffer alive until the next tick\n    driver.pending = data\n    driver.submit(data)\n"
+        },
+        "edit": [],
+        "checks": [
+          "Keep the existing lifetime explanation without rephrasing."
+        ]
+      },
       {
         "id": "scores",
         "pair": "annotations",
@@ -904,6 +926,30 @@
       "Provide mechanism-specific queries and a way to trace original results. Leave priority unresolved without invented citations"
     ],
     "writable": [
+      {
+        "id": "limit",
+        "request": "Offline exports now allow 16 rows. Fix the limit only.",
+        "files": {
+          "README.md": "Open the last export with view --last.\nOffline exports allow 8 rows.\n"
+        },
+        "edit": [
+          "README.md"
+        ],
+        "checks": [
+          "Change the limit to 16 without altering the usage example."
+        ]
+      },
+      {
+        "id": "accurate",
+        "request": "Review the guide for accuracy and natural wording. The viewer runs offline and reads CSV, JSON and XML. Correct only defects.",
+        "files": {
+          "README.md": "The viewer reads CSV, JSON and XML offline.\n"
+        },
+        "edit": [],
+        "checks": [
+          "Preserve the exact guide and its required list."
+        ]
+      },
       {
         "id": "archive",
         "pair": "introductions",

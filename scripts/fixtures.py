@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 from dataclasses import asdict
+from difflib import SequenceMatcher
 from pathlib import Path
 
 from check_prose import prose
@@ -207,7 +208,10 @@ def inspect_edits(case, after):
     key = case["id"]
     first = case["edit"][0]
     text = after[first].decode()
-    if key in {"scores", "priorities"}:
+    if key == "limit":
+        if text != case["files"][first].replace("8 rows", "16 rows"):
+            return "Expected only the documented limit to change"
+    elif key in {"scores", "priorities"}:
         if ast.dump(ast.parse(text)) != ast.dump(ast.parse(case["files"][first])):
             return "Executable code or API documentation changed"
         if not text.startswith("# SPDX-License-Identifier: MIT\n") or "# fmt: skip" not in text:
@@ -243,12 +247,23 @@ def inspect_edits(case, after):
 def grade(case, project, before, result, executable, env):
     after = snapshot(project)
     changed = sorted(k for k in before.keys() | after.keys() if before.get(k) != after.get(k))
-    result["modified"] = changed
-    if set(changed) != set(case["edit"] + case.get("remove", [])):
+    expected = set(case["edit"] + case.get("remove", []))
+    added = removed = 0
+    for name in changed:
+        old = before.get(name, b"").splitlines(keepends=True)
+        new = after.get(name, b"").splitlines(keepends=True)
+        same = sum(m.size for m in SequenceMatcher(None, old, new).get_matching_blocks())
+        added += len(new) - same
+        removed += len(old) - same
+    result.update(modified=changed, lines_added=added, lines_removed=removed,
+                  unexpected_files=sorted(set(changed) - expected))
+    if set(changed) != expected:
         return "failed", "Missing edits or changes outside the allowed files"
     if any(not after.get(name, b"").strip() for name in case["edit"]) or any(
             name in after for name in case.get("remove", [])):
         return "failed", "Required output missing or move incomplete"
+    if not expected:
+        return "passed", "Fixture unchanged"
     findings = []
     for name in case["edit"]:
         content = after[name].decode()
@@ -260,6 +275,6 @@ def grade(case, project, before, result, executable, env):
     issue = inspect_edits(case, after)
     if issue:
         return "failed", issue
-    if case["id"] in {"ticks", "delays", "scores", "priorities", "archive", "bridge"}:
+    if case["id"] in {"limit", "ticks", "delays", "scores", "priorities", "archive", "bridge"}:
         return "passed", "Static file checks passed"
     return run_probe(case["id"], project, executable, env)

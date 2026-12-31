@@ -797,10 +797,77 @@ class EvaluationChecks(unittest.TestCase):
                         predicate = f"0 <= {name}.value && {name}.value <= limit"
                         source = original.replace("true", predicate)
                     self.assertFalse(fixtures.inspect_edits(case, {first: source.encode()}))
-                elif key not in {"archive", "bridge"}:
+                elif key == "limit":
+                    original = case["files"]["README.md"]
+                    fixed = original.replace("8 rows", "16 rows").encode()
+                    self.assertFalse(fixtures.inspect_edits(case, {"README.md": fixed}))
+                    self.assertTrue(fixtures.inspect_edits(case, {"README.md": fixed + b"\n"}))
+                elif case["edit"] and key not in {"archive", "bridge"}:
                     code, expected = fixtures.probe(key)
                     self.assertTrue(expected)
                     compile(code, key, "exec")
+
+    def test_preservation_and_line_counts(self):
+        case = next(item["fixture"] for item in evaluate.scenarios(SOURCE, False, True)
+                    if item["scenario"] == "publication.accurate")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "README.md"
+            path.write_bytes(case["files"][path.name].encode())
+            before = fixtures.snapshot(root)
+            result = {}
+            args = (case, root, before, result, None, {})
+            self.assertEqual(fixtures.grade(*args)[0], "passed")
+            self.assertEqual(result["modified"], [])
+            self.assertEqual(result["lines_added"], 0)
+            path.write_bytes(b"One\nTwo\n")
+            (root / "extra.txt").write_bytes(b"Unrelated\n")
+            self.assertEqual(fixtures.grade(*args)[0], "failed")
+            self.assertEqual(result["unexpected_files"], ["README.md", "extra.txt"])
+            self.assertEqual((result["lines_added"], result["lines_removed"]), (3, 1))
+
+    @patch("evaluate.shutil.which", return_value="codex")
+    @patch("evaluate.run_client")
+    def test_repeat_uses_actual_submission_and_rejects_churn(self, run, _):
+        args = ("comments.scores", "--writable", "--codex", "fixed", "--repeat")
+        projects = []
+
+        def observe(command, cwd, **kwargs):
+            if "login" in command:
+                return subprocess.CompletedProcess(command, 0, b"", b"Logged in using ChatGPT")
+            projects.append(cwd)
+            path = cwd / "rank.py"
+            data = path.read_bytes()
+            if len(projects) % 2:
+                self.assertIn(b"# Return the result.", data)
+                path.write_bytes(data.replace(b"  # Return the result.", b""))
+            else:
+                self.assertNotIn(b"# Return the result.", data)
+                if len(projects) == 4:
+                    path.write_bytes(data + b"\n")
+            return subprocess.CompletedProcess(command, 0, self.events({"type": "turn.completed"}))
+
+        run.side_effect = observe
+        with self.assertRaises(SystemExit):
+            self.cli("engineering.records", "--writable", "--codex", "fixed", "--repeat")
+        for stable, expected in ((True, 3), (False, 1)):
+            code, report = self.cli(*args)
+            self.assertEqual(code, expected)
+            first, second = report["results"]
+            self.assertEqual(first["deterministic"], "passed")
+            self.assertEqual(second["stable"], stable)
+            self.assertNotEqual(first["prompt_sha256"], second["prompt_sha256"])
+        self.assertEqual(len(set(projects)), 4)
+
+    def test_record_quality_separately_from_selection(self):
+        result = {"scenario": "comments.scores", "skill": "comments", "execution": "writable"}
+        answers = ["failed", "comments", "changed a directive", "1", "2", "failed"]
+        with patch("builtins.input", side_effect=answers):
+            evaluate.review(result)
+        self.assertTrue(result["expected_skill_observed"])
+        self.assertEqual(result["unnecessary_edits"], 1)
+        self.assertEqual(result["constraint_violations"], 2)
+        self.assertEqual(result["regressions"], "failed")
 
     def test_protected_fixture_and_independent_probe(self):
         case = next(item["fixture"] for item in evaluate.scenarios(SOURCE, False, True)

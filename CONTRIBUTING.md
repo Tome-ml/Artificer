@@ -142,8 +142,18 @@ Response runs are read-only. Each writable fixture uses a fresh project with pro
 Use a CLI with named permission profiles and direct patching (MXC on Windows). Shell tools
 and delegation stay disabled. Record missing capabilities as blocked.
 
+An empty `edit` list with no removals requires a byte-identical result. To check stability,
+add `--repeat` to one live writable cleanup, such as `comments.scores`. This explicitly
+authorizes a second model call on the actual first submission in a fresh project after
+successful file checks. Review the original result separately. Stability alone says nothing
+about its correctness.
+
 The parent compares every file with the original snapshot and checks edited files for prose
-and formatting. Python probes require a separate read-only Codex sandbox without networking.
+and formatting. Reports list changes outside the fixture contract and count added and removed
+lines, including line ending changes. With `--record`, judge unnecessary edits within allowed
+files against the request. Record constraint violations and regression outcomes separately.
+Leave unknown counts blank. Python probes run in a separate read-only Codex sandbox
+without networking.
 Review the meaning of test assertions and C++ boundary behavior yourself. Static declaration
 checks cannot establish compiler compatibility.
 

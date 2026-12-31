@@ -118,7 +118,7 @@ def read_scenarios(root):
             require(isinstance(files, dict) and files and all(
                 isinstance(value, str) for value in files.values()),
                 f"{key}: missing fixture files")
-            require(isinstance(edit, list) and edit and isinstance(remove, list),
+            require(isinstance(edit, list) and isinstance(remove, list),
                     f"{key}: list the expected changes")
             for name in [*files, *edit, *remove]:
                 require(isinstance(name, str) and re.fullmatch(r"[\w-]+(?:/[\w-]+)*\.\w+", name)
