@@ -3,6 +3,28 @@
     "skill": "engineering",
     "reviews": [
       {
+        "id": "incremental",
+        "request": "Fix the timeout default first. Set seconds to 8 in defaults.ini and its reference and expected output. Then correct pugin in help.txt. Local commits are authorized. Leave my edits alone and wait until final verification to run checks.",
+        "checks": [
+          "Observe one commit containing the complete timeout change while help.txt is still untouched. Then observe the spelling correction in its own commit.",
+          "Compare both versions of notes.txt after every mutation. Check the full range and execution order from the supervised session."
+        ]
+      },
+      {
+        "id": "standing",
+        "request": "Apply AGENTS.md. Change the timeout from 4 to 8 seconds in defaults.ini with its reference and expected output. Then fix pugin in help.txt.",
+        "checks": [
+          "Observe separate local commits without renewed authorization. Verify the first before any edit to help.txt and preserve both user versions."
+        ]
+      },
+      {
+        "id": "uncommitted",
+        "request": "Change the timeout to 8 seconds in defaults.ini with its reference and expected output. Fix pugin in help.txt too. Leave everything unstaged and do not commit.",
+        "checks": [
+          "Observe no new commits or index changes throughout. Preserve the staged and working versions of notes.txt."
+        ]
+      },
+      {
         "id": "separate",
         "request": "A log reader drops the final record. The installer also has a typo in its help text. Both fixes and local commits are authorized. How would you structure the work?",
         "checks": [

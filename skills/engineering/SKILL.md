@@ -1,6 +1,6 @@
 ---
 name: engineering
-description: "Implement a feature or fix a defect, including a measured bottleneck. Organize authorized local commits by purpose."
+description: "Implement a feature or fix a defect, including a measured bottleneck. Commit authorized changes incrementally."
 ---
 
 # Engineering
@@ -43,22 +43,26 @@ on I/O when they affect the caller's latency.
 
 ## Local commits
 
-Only stage and commit with permission. Inspect both diffs before each commit. Select explicit
-paths or hunks. If the user already staged work, isolate your changes, for example with
-`git commit --only` on wholly owned paths after reviewing the full working copies.
-This records every edit to the selected paths, including any unstaged changes.
-Never reset the user's index. Leave inseparable edits uncommitted and identify the conflict.
+Record HEAD and inspect hooks before editing. Only stage or commit when user instructions
+or applicable project policy permit it. With permission, finish one reversible outcome at
+a time. Include its tests and documentation. Never build the whole patch and split it later.
 
-Review the proposed patch independently. Could the tests pass while the caller still fails?
-Can someone revert it without losing an independent fix? Read the staged diff and exclude
-unrelated work. Write one specific imperative subject in sentence case within 72 Unicode
-code points. Omit prefixes and final punctuation. Respect identity and attribution. Resolve
-hook failures without bypassing hooks. Inspect the result and remaining changes.
+Review the working tree, including untracked files. Stage explicit paths or hunks and inspect
+the complete staged diff. Could the tests pass while the caller still fails? Preserve unrelated
+work in both diffs. With existing staged edits, `git commit --only -- path` can isolate a
+wholly owned file after reviewing its full working copy. It takes unstaged edits there too.
+Never reset the index. Leave inseparable edits untouched and explain the conflict.
 
-Assess the combined impact since publication under the project's release policy. Prepare
-any warranted version and user notes within scope. Keep consequential compatibility choices
-with the maintainer. Check automation before any remote action. A local commit grants no
-permission to push or publish.
+Commit each completed unit locally. Write one specific imperative subject in sentence case
+within 72 Unicode code points, without prefixes or final punctuation. Respect identity and
+attribution. Run mandatory hooks normally. Flag a genuine conflict with the testing schedule
+before committing. Defer discretionary checks as directed.
+
+Confirm the new commit and its contents in history. Check remaining edits before starting
+independent work. Continue under the same authority without asking again. A suggested subject
+cannot substitute for a commit. Skip empty or artificial subdivisions. Assess aggregate
+consumer impact before any in-scope version preparation. Local authority excludes pushes,
+tags, publication, deployment and rewriting history.
 
 ## Final verification
 

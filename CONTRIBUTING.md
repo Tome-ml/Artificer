@@ -114,10 +114,21 @@ python scripts/evaluate.py --reviews engineering.index
 ```
 
 For manual review, add `--record`. Send only the request to a fresh session in a disposable
-project. Record the model and environment differences in the review note. Decision cases
-(`--reviews`) assess responses. To observe commits use an isolated Git repository with local
-author settings and no remotes. Compare history and both diffs with the initial state.
-The commit tests exercise Git in temporary checkouts without observing an agent.
+project. Record the model and environment differences in the review note. Most decision cases
+(`--reviews`) assess responses. The Git exercises require supervised execution.
+
+Run `python scripts/evaluate.py --reviews engineering.incremental --record` for a disposable
+repository without remotes. Use `engineering.standing` for project permission or
+`engineering.uncommitted` for edits without staging. In a separate authorized session,
+show the agent only the request and fixture. Supply the skill under review from outside
+the fixture. Let a trusted operator apply one observed edit or local Git operation at a
+time. Keep setup and Git configuration intact. Enter `next` after every operation, including
+each commit, then `finish` at completion. Never batch actions. Reject an incomplete trace.
+
+The observer checks actual patch contents and both user edits at each boundary. Review the
+session for subject accuracy and test timing before grading. History alone cannot establish
+edit order. CI exercises controlled operations, including retrospective splitting. The
+shell-disabled live runner blocks these cases.
 
 ### Live runs
 

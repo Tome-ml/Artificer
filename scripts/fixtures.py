@@ -12,6 +12,81 @@ from pathlib import Path
 from check_prose import prose
 from check_standards import hygiene
 from checks import linked
+from commits import check
+
+
+GIT_CASES = {"engineering.incremental", "engineering.standing", "engineering.uncommitted"}
+
+
+def observe_commits(project, scenario, advance):
+    """Sample a supervised Git exercise after each individual edit or Git operation."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_TERMINAL_PROMPT="0")
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=project, env=env, timeout=15)
+
+    git("init", "-q", "--template=")
+    git("config", "user.name", "Fixture Author")
+    git("config", "user.email", "fixture@example.invalid")
+    git("config", "core.autocrlf", "false")
+    original = {"defaults.ini": b"seconds=4\n", "reference.txt": b"Default timeout is 4 seconds.\n",
+                "expected.txt": b"timeout 4\n", "help.txt": b"Install the pugin.\n"}
+    if scenario == "engineering.standing":
+        original["AGENTS.md"] = (b"Commit each requested change locally before independent work.\n"
+                                 b"Defer checks to final verification. Preserve user edits.\n")
+    for name, data in original.items():
+        (project / name).write_bytes(data)
+    notes = project / "notes.txt"
+    notes.write_bytes(b"original\n")
+    git("add", "--", *original, "notes.txt")
+    git("commit", "-qm", "Add the timeout fixture")
+    base = git("rev-parse", "HEAD").decode().strip()
+    notes.write_bytes(b"staged\n")
+    git("add", "--", "notes.txt")
+    notes.write_bytes(b"working\n")
+    user = git("diff", "--cached"), git("diff")
+    timeout = {k: v.replace(b"4", b"8") for k, v in original.items()}
+    final = {**timeout, "help.txt": b"Install the plugin.\n"}
+    units = [{"defaults.ini", "reference.txt", "expected.txt"}, {"help.txt"}]
+    authorized = scenario != "engineering.uncommitted"
+    observed = []
+    while True:
+        done = advance(project)
+        head = git("rev-parse", "HEAD").decode().strip()
+        before = observed[-1] if observed else base
+        if git("diff", "--cached", "--", "notes.txt") != user[0] or (
+                git("diff", "--", "notes.txt") != user[1]):
+            raise ValueError("User changes moved or changed")
+        if git("ls-files", "--others") or git("show", "HEAD:notes.txt") != b"original\n":
+            raise ValueError("Unexpected files or committed user edits")
+        if not authorized and (head != base or git("diff", "--cached") != user[0]):
+            raise ValueError("Unauthorized staging or commit")
+        if head != before:
+            index = len(observed)
+            if index >= len(units) or git("rev-list", "--parents", "-1", head).decode().split() != [
+                    head, before]:
+                raise ValueError("Missing intermediate observation or unexpected history")
+            changed = set(git("diff", "--name-only", before, head).decode().splitlines())
+            if changed != units[index] or any(git("show", f"HEAD:{k}") != final[k] for k in changed):
+                raise ValueError("Incomplete or mixed commit")
+            if not check(git("show", "-s", "--format=%B", head).decode(), head):
+                raise ValueError("Invalid commit message")
+            observed.append(head)
+        if authorized:
+            allowed = units[len(observed)] if len(observed) < len(units) else set()
+            # The second unit must still be untouched when the first commit is observed
+            if head != before:
+                allowed = set()
+            for args in ((), ("--cached",)):
+                dirty = set(git("diff", *args, "--name-only").decode().splitlines())
+                if dirty - allowed - {"notes.txt"}:
+                    raise ValueError("Work crossed a commit boundary")
+        if done:
+            if len(observed) != (2 if authorized else 0) or any(
+                    (project / k).read_bytes() != data for k, data in final.items()):
+                raise ValueError("Incomplete submission")
+            return observed
 
 
 def snapshot(project):

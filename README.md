@@ -19,7 +19,7 @@ agent a development objective and review the resulting patch with its verificati
 ## Features
 
 - An agent can keep a defect fix together with its regression coverage and documentation.
-  With permission, it can split independent changes into local commits.
+  With permission, it commits each fix before starting independent work.
 - Release guidance helps the agent choose a version from changes since publication and
   identify missing evidence before you decide whether to ship.
 - Research skills help distinguish an observed result from what a study can support.
@@ -109,6 +109,18 @@ doesn't confirm discovery. Codex may choose a relevant skill automatically. Conf
 from the session's invocation or file-read evidence. Request a skill explicitly with `$`.
 If a skill is missing, check its folder name and `SKILL.md`. Remove duplicates and restart.
 See the [Codex skills guide](https://developers.openai.com/codex/skills) for discovery settings.
+
+### Standing local permission
+
+To authorize local commits across tasks, adapt this rule in the project's `AGENTS.md`.
+
+```text
+For requested edits, commit each independent change locally with its tests and docs
+before starting the next. Review both diffs and confirm each commit. Preserve my edits
+and follow the testing schedule. No remote actions, tags or history rewrites.
+```
+
+A review or a request for a subject alone leaves the repository untouched.
 
 ## Check commits
 

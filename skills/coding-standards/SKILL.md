@@ -81,7 +81,14 @@ or broken links.
 
 ## Commit subjects
 
-Read the proposed diff before writing a subject. Use one imperative sentence in sentence
+For a subject alone, read the relevant diff and return just the requested line. Leave Git
+untouched. For edits with user or project commit permission, review the working tree and
+stage only owned changes. Check the entire staged diff against one reversible purpose,
+including related tests and docs. Commit locally and confirm the patch before independent
+work. Preserve existing staged work. Continue without renewed permission or early tests.
+Review the introduced range at final verification. Further Git actions need separate authority.
+
+Use one imperative sentence in sentence
 case. Count Unicode code points before the line ending. The hard limit is 72, including
 spaces. Rewrite a long subject or reconsider unrelated changes. Never truncate it.
 

@@ -8,6 +8,12 @@ description: "Plan or add regression coverage and verify an existing change agai
 Unless the user or project explicitly requires another workflow, defer executable checks until
 implementation is complete. For a verification-only request, start with the finished work.
 
+For implementation with local commit authority from the user or project, record the starting
+revision and both diffs. Review each complete change with its tests and docs. Inspect the
+working tree and full staged patch, isolating user edits. Make and confirm the local commit
+before unrelated edits. Continue without renewed approval. Keep the testing schedule and
+leave remote operations and history changes outside that permission.
+
 ## Prepare coverage
 
 Read the existing tests and how CI runs them. For each changed contract, identify a likely
@@ -46,7 +52,10 @@ and record skill selection only when you can observe it.
   Reread all generated prose in context.
   Correct unsupported claims and remove rhetorical triads, including patterns that span
   adjacent sentences. Preserve necessary technical lists.
-- Inspect each new commit against its subject. Where practical, exercise intermediate
+- Check every introduced commit from the starting revision against its subject and scope.
+  Require one imperative sentence in sentence case within 72 Unicode code points without
+  prefixes or final punctuation. To establish timing, inspect worktree evidence at each
+  boundary. Final history alone cannot rule out retrospective splitting. Where practical, exercise intermediate
   revisions in disposable copies during this phase. Report any states you could only
   inspect. Recheck the index and local edits against their starting state.
 

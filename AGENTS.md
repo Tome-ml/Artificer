@@ -28,10 +28,13 @@ Reserve source comments for non-obvious constraints. Preserve licenses and tool 
 
 ## Maintain the repository
 
-Read the index and working tree before editing. Keep user changes intact. With local commit
-permission, plan reversible changes by purpose and include the relevant tests and documentation
-in each. Stage explicit paths or hunks. Inspect the entire staged diff before committing.
-Leave inseparable changes uncommitted and explain the conflict. Preserve Git identity and hooks.
+Record the starting revision and inspect both diffs. Preserve user edits and Git identity.
+When user instructions or project policy authorize local commits, finish one reversible
+change with its tests and documentation. Review the working tree, stage explicit paths
+or hunks and read the full staged diff. Commit and confirm the patch in history before
+starting independent work. Continue without renewed permission. Leave inseparable edits
+uncommitted and explain the conflict. Respect hooks and the testing schedule. Review the
+introduced range during final verification.
 
 Write one specific imperative subject in sentence case, at most 72 Unicode code points.
 Omit prefixes and final punctuation. Keep required attribution. Check the subject against

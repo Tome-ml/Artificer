@@ -6,7 +6,13 @@ description: "Choose the next version from changes since publication. Assess whe
 # Release
 
 Check CI triggers before taking action. A push alone may publish a release. Keep preparation
-local. Obtain explicit authority for commits and separately for any external action.
+local. If user instructions or project policy authorize commits, review both diffs and
+commit each complete change with its tests and docs before starting independent work.
+Stage only owned changes and inspect the full staged diff. Confirm each commit and preserve
+user edits. Continue under that permission without advancing the test schedule. Check the
+whole introduced history in final verification. Use imperative sentence case within 72 Unicode
+code points without prefixes or terminal punctuation. Obtain separate authority for pushes,
+tags, publication, deployment or history changes.
 
 ## Find the baseline
 

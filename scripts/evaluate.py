@@ -9,7 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from fixtures import grade, permissions, snapshot
+from fixtures import GIT_CASES, grade, observe_commits, permissions, snapshot
 from validate import ROOT, read_json, read_scenarios, validate
 
 STATUSES = ("passed", "failed", "blocked", "skipped", "unverified", "requires human review")
@@ -169,6 +169,26 @@ def ask(question):
     return input().strip()
 
 
+def supervise(result):
+    def advance(project):
+        choice = ask(f"{project} - after one operation enter next, or finish when done")
+        if choice not in {"next", "finish"}:
+            raise ValueError("Incomplete observation")
+        return choice == "finish"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        project = Path(tmp).resolve()
+        if any((p / ".git").exists() for p in project.parents):
+            raise ValueError("Choose a temporary directory outside Git repositories")
+        result["execution"] = "supervised Git"
+        try:
+            result["commits"] = observe_commits(project, result["scenario"], advance)
+        except ValueError as error:
+            result.update(status="failed", deterministic="failed", evidence=str(error))
+        else:
+            result["deterministic"] = "passed"
+
+
 def review(result):
     status = ask("Outcome (" + ", ".join(STATUSES) + ")?")
     if status not in STATUSES:
@@ -256,7 +276,12 @@ def main():
             show = not args.json or args.record
             if show:
                 print(f"\n{case['scenario']} ({case['mode']})\n{case['request']}", file=sys.stderr)
-            if args.codex:
+            if case["scenario"] in GIT_CASES:
+                if args.codex:
+                    result.update(status="blocked", note="Git requires manual supervision")
+                elif args.record:
+                    supervise(result)
+            elif args.codex:
                 keep = args.keep / case["scenario"] if args.keep else None
                 status, reason, answer = run_codex(
                     case["request"], args.codex, fixture=case.get("fixture"),
@@ -288,6 +313,8 @@ def main():
         if args.json:
             print(json.dumps({**context, "results": results}))
         return exit_code(results + pairs)
+    except subprocess.SubprocessError:
+        parser.error("Git observation failed. Check the disposable project and Git installation.")
     except KeyboardInterrupt:
         parser.exit(2, "Evaluation interrupted. No complete review recorded.\n")
     except (ValueError, OSError, EOFError) as error:

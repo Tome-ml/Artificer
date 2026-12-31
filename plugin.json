@@ -11,7 +11,7 @@
       "interface": {
         "displayName": "Artificer",
         "shortDescription": "Engineering and research",
-        "longDescription": "Artificer guides coding agents through software changes and release preparation. Agents can update documentation alongside a fix and organize authorized local commits. Research skills help assess what an experiment can establish.",
+        "longDescription": "Artificer guides coding agents through software changes and release preparation. Agents can update documentation alongside a fix and commit authorized changes incrementally. Research skills help assess what an experiment can establish.",
         "developerName": "Tome.ml",
         "websiteURL": "https://tome.ml",
         "composerIcon": "./assets/icon.png",
@@ -19,7 +19,7 @@
         "category": "Developer Tools",
         "capabilities": [
           "Implement features and fix defects",
-          "Maintain documentation and plan atomic commits",
+          "Maintain documentation and create authorized local commits",
           "Define coding conventions and module boundaries",
           "Connect components to a running host",
           "Choose a version and check the upgrade path",

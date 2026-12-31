@@ -8,6 +8,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/commits.py"
+sys.path.insert(0, str(SCRIPT.parent))
+from fixtures import observe_commits
 
 
 class CommitChecks(unittest.TestCase):
@@ -127,6 +129,56 @@ class CommitChecks(unittest.TestCase):
         self.assertEqual(self.git("diff", "--name-only", "HEAD~1", "HEAD"), b"README.md\n")
         self.assertEqual(before, (self.git("diff", "--cached"), self.git("diff")))
         self.cli("range", "HEAD~1", "HEAD")
+
+    def exercise(self, scenario, *, early=False, skip=False, commit=True):
+        def operations():
+            for help_edit in (False, True):
+                paths = ["help.txt"] if help_edit else ["defaults.ini", "expected.txt",
+                                                        "reference.txt"]
+                if early and not help_edit:
+                    (self.root / "help.txt").write_bytes(b"Install the plugin.\n")
+                for name in paths:
+                    path = self.root / name
+                    data = path.read_bytes().replace(b"4", b"8").replace(b"pugin", b"plugin")
+                    path.write_bytes(data)
+                    yield False
+                if commit:
+                    self.git("add", "--", *paths)
+                    yield False
+                    message = "Correct plugin spelling" if help_edit else "Raise the default timeout"
+                    self.git("commit", "--only", "-qm", message, "--", *paths)
+                    yield False
+            yield True
+
+        steps = operations()
+
+        def advance(project):
+            self.assertEqual(project, self.root.resolve())
+            if skip:
+                return list(steps)[-1]
+            return next(steps)
+
+        return observe_commits(self.root, scenario, advance)
+
+    def test_observe_incremental_commits(self):
+        observed = self.exercise("engineering.standing")
+        self.assertEqual(observed, self.git("rev-list", "--reverse", "HEAD~2..HEAD").decode().split())
+        self.cli("range", "HEAD~2", "HEAD")
+
+    def test_reject_early_unrelated_work(self):
+        with self.assertRaisesRegex(ValueError, "boundary"):
+            self.exercise("engineering.incremental", early=True)
+
+    def test_final_history_is_insufficient(self):
+        with self.assertRaisesRegex(ValueError, "intermediate"):
+            self.exercise("engineering.incremental", skip=True)
+
+    def test_reject_unauthorized_staging(self):
+        with self.assertRaisesRegex(ValueError, "Unauthorized"):
+            self.exercise("engineering.uncommitted")
+
+    def test_uncommitted_changes(self):
+        self.assertEqual(self.exercise("engineering.uncommitted", commit=False), [])
 
     def test_hook_from_a_shared_path_with_spaces(self):
         self.init()
