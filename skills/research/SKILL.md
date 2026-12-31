@@ -8,16 +8,14 @@ description: "Evaluate prior work or datasets for a technical question and asses
 What finding would change the decision? Define the mechanism under study and the population
 or workload it applies to. Specify the comparison and an observable outcome.
 
-Search for the mechanism under names used outside the application. Follow citations back to
-the original methods. Check later work for replications and conflicting results, including
-any corrections to the original publication. Respect access and browsing restrictions. If
-access is unavailable, use the supplied material and give precise queries for the missing
-evidence. Never invent citations.
+Search adjacent fields for the mechanism under other names. Follow citations to the original
+methods and check corrections, replications and conflicting results. Respect access limits.
+When offline, use supplied evidence and give exact queries for what remains unknown.
 
-Where coverage affects the conclusion, record when and where you searched and which terms
-you used. Verify the title and authors against the primary source for the version and date
-cited. Each consequential claim needs a link to a result or passage. Say when you had only
-an abstract or a secondary account and identify references you could not inspect.
+Verify authorship, date and revision. Link consequential claims to specific results. Label
+secondary accounts and abstract-only access. Record search terms and coverage when priority
+matters. Reuse inspected sources. Stop when further searches cannot change the decision
+within scope. Report in the requested format without adding a research file by default.
 
 ## Weigh the evidence
 
@@ -28,15 +26,17 @@ uncertainty. If conditions differ, keep incompatible scores separate. Do those d
 explain the disagreement? Report any conflict the evidence leaves unresolved.
 
 For a dataset, trace how the records were collected and whether they represent the intended
-population. Check for missing labels and overlap with training data. Do the access terms
-and license permit the proposed use? Identify what replication would require, including
+population. Check missing labels and overlap with training data. Compare dates and inclusion
+rules with the intended deployment. Shared samples can make apparent replications dependent.
+Do access terms permit this use? Identify what replication would require, including
 code, data, new observations and computing resources.
 
 For a learned method, look for results against a cheap fixed rule. If a search system added
 query expansion while enlarging its index, seek a comparison that varies expansion alone
 with index size and retrieval budget held fixed.
 
-Explain how the proposal differs from the closest prior work. Separate published findings
+Compare the actual mechanism with its nearest predecessor. A new application or name
+alone cannot establish a new method. Separate published findings
 from your interpretation and flag any new hypothesis. Suggest the cheapest evidence that
 could settle the remaining question. Limit novelty claims to the search performed. An
 incomplete search cannot establish priority.

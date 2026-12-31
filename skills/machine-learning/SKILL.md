@@ -5,13 +5,10 @@ description: "Develop or diagnose predictive models and learned policies, includ
 
 # Machine learning
 
-Define the target and the cost of a mistake at the moment a prediction or action is needed.
-To judge whether model complexity helps, compare with a simple baseline such as a fixed
-rule or the last observation.
-
-Describe what updates from experience and when. Distinguish learned parameters from
-handwritten rules and stored history. Tie any claim of adaptation to observed changes
-under a controlled comparison.
+Define the prediction or decision and what errors cost. Compare with the current system
+and a simple rule using the same information. Save a pre-training score. Isolate learning
+from stored history or hand-coded changes by varying one mechanism at a time under the same
+budget. Keep the cheaper method unless learning clears a practical threshold.
 
 ## What was knowable at prediction time?
 
@@ -24,6 +21,8 @@ Claims about new people require held-out participants. For future events, split 
 chronologically and keep related sessions together where needed. Fit preprocessing on
 training data. Model selection and calibration, including the choice of decision thresholds,
 belong on validation data. Reserve the final test for the chosen procedure.
+Keep duplicates and derived samples on the same side of each split. Check generalization
+under the shift expected in deployment.
 
 ## Training and deployment limits
 
@@ -41,17 +40,17 @@ while failing the task. A time limit can interrupt a nonterminal state. Account 
 difference when estimating future rewards. Offline logs alone cannot establish the value of
 untried actions.
 
-For online learning, score each prediction before updating from its label. Match delayed
+For online learning, replay in arrival order against a frozen model. Score each prediction
+before updating from its label. Match delayed
 feedback to the original decision and apply it once. Decide what carries across sessions.
 A checkpoint must retain pending feedback and any state needed to resume, including optimizer
 state, random streams and replay storage. Compare resumed behavior with uninterrupted learning.
-Against a frozen checkpoint, check for drift and losses on earlier tasks, including changes
-in calibration. Keep updates reversible.
+Track drift and losses on earlier tasks, including calibration changes. Keep updates reversible.
 
 ## Is the gain worth the cost?
 
-Compare methods on the same unseen cases with equal information and budgets. Report variation
-across independent training runs separately from repeated evaluations of one checkpoint.
+On matched unseen cases, separate variation across training runs from variation across
+repeated evaluations of one checkpoint.
 
 Examine costly errors by group. For probability estimates, compare predictions with observed
 frequencies. Interpret the effect size and uncertainty against a practical threshold. Better

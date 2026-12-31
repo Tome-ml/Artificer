@@ -39,13 +39,12 @@ runs. The four paired maps can expose feasibility problems but tell you little a
 
 ## Before collecting results
 
-Justify the sample size and stopping rule within the time and memory available for repetitions.
-If variability is unknown, start with a pilot. Decide how timeouts and missing data affect
-the analysis and when retries are allowed. The analysis and uncertainty estimate must account
-for pairing and clustering.
+Use expected variation among independent units to estimate what effect the available sample
+can detect. If unknown, pilot first. A fixed budget may support only a feasibility claim.
+Use the simplest design that separates competing causes. Specify when to stop, including
+how interim looks affect inference. Never extend sampling just to obtain a favorable result.
 
-Write a feasible protocol that makes assumptions and proposed thresholds explicit. Record
-versions, assignments, seeds, input provenance, steps and fields needed to repeat the study.
-For confirmatory work, freeze the protocol before viewing outcomes. Preserve the original
-alongside dated deviations. Label later analyses exploratory and specify what fresh evidence
-would confirm them.
+Define retries and handling of missing data and timeouts. Account for pairing and clustering.
+Record versions, assignments, seeds, input provenance, steps and observation fields. Freeze
+confirmatory choices before inspecting results. Retain null and adverse findings. Date
+deviations and label later analyses exploratory until tested on fresh evidence.

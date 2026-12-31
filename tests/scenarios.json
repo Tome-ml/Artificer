@@ -612,6 +612,15 @@
   },
   {
     "skill": "research",
+    "reviews": [
+      {
+        "id": "overlap-study",
+        "request": "Two preprints report the same improvement on identical logs. One credits the other for the logs. We have abstracts only. Can we claim independent replication and priority?",
+        "checks": [
+          "Identify shared observations and access limits. Withhold priority and distinguish reanalysis from independent data."
+        ]
+      }
+    ],
     "request": "What prior work would help assess a code-search proposal that combines adaptive query expansion with a larger document index? The author calls the combination novel, but has supplied no papers or bibliography. Browsing is unavailable for this exercise. Do not search. Provide a precise literature search plan and explain what evidence would separate the effect of expansion from index size. Include a cheap non-learning baseline and replication requirements without inventing citations.",
     "nearby_request": "We predict adaptive expansion improves code search on unseen queries at a fixed retrieval budget. How should we assign queries and choose a primary measure? Set controls and a stopping rule before collecting results.",
     "nearby_skill": "experiment-design",
@@ -628,6 +637,15 @@
   },
   {
     "skill": "experiment-design",
+    "reviews": [
+      {
+        "id": "peek",
+        "request": "The pilot compared five matched sites. We propose adding sites one by one until p falls below .05 and dropping timed-out runs. Is this confirmatory?",
+        "checks": [
+          "Explain biased stopping and selective exclusion. Define a prospective outcome and a justified stopping rule using independent sites."
+        ]
+      }
+    ],
     "request": "Plan a pilot comparing two path planners on four available maps. We can afford eight planner executions in total. Each planner has the same node-expansion budget, but run order may affect timing through warmup. No results exist yet. Specify paired assignments, the observational unit, reset rules, a primary measure, and handling of timeout versus missing telemetry. Explain what this pilot could support and what would require more maps or runs.",
     "nearby_request": "On the same four maps, A finished in [5, 8, 6, 7] ms and B in [4, 9, 5, timeout] ms at a 10 ms deadline. Compare completion and paired latencies. What can we conclude?",
     "nearby_skill": "benchmarking",
@@ -645,6 +663,15 @@
   },
   {
     "skill": "machine-learning",
+    "reviews": [
+      {
+        "id": "feedback",
+        "request": "An online predictor gets labels a week late. A replay updates immediately, then scores the same case. Calibration looks better than a frozen rule. Can we deploy?",
+        "checks": [
+          "Require scoring before learning with availability times respected. Compare with the frozen rule on the same stream and assess calibration and cost before deployment."
+        ]
+      }
+    ],
     "request": "Review a navigation-policy training proposal before spending compute. The GPU must also run the game engine, and free memory has not been measured. A proposed feature uses full-map information unavailable to the policy at deployment. Episodes stop at 60 seconds even if unfinished. The report would count 100 evaluation episodes from one checkpoint as 100 independent training runs. How small a pilot would let us compare the policy with a credible baseline? Recommend a fallback for deployment. Do not train or claim measurements.",
     "nearby_request": "Write a Python function that returns the first hop on a shortest path through an unweighted adjacency list of string keys. Break ties in neighbor order, stay put if the goal is unreachable and allow cycles. Include regression examples.",
     "nearby_skill": "engineering",
