@@ -1,6 +1,8 @@
 """Review scenario pairs. Only --codex starts a live session."""
 
 import argparse
+import hashlib
+import io
 import json
 import os
 import shutil
@@ -10,6 +12,7 @@ import tempfile
 import time
 from pathlib import Path
 from subprocess import run as run_client
+from zipfile import BadZipFile, ZipFile
 
 from fixtures import GIT_CASES, grade, observe_commits, permissions, snapshot
 from validate import ROOT, read_json, read_scenarios, validate
@@ -127,6 +130,39 @@ def revision():
         return {}
 
 
+def skill_inputs(args):
+    paths = sorted((ROOT / "skills").glob("*/SKILL.md"))
+    if args.baseline:
+        return {}, {"condition": "control"}
+    if args.archive:
+        def git(*args):
+            return subprocess.check_output(["git", "--no-replace-objects", *args], cwd=ROOT,
+                                           timeout=30, stderr=subprocess.PIPE)
+
+        ref = git("rev-parse", "--verify", "--end-of-options",
+                  f"{args.archive}^{{commit}}").decode().strip()
+        # Read only known skill paths into memory. Never run the archived evaluator.
+        data = git("archive", "--format=zip", ref, "--", "skills", "plugin.json")
+        with ZipFile(io.BytesIO(data)) as archive:
+            names = {p.relative_to(ROOT).as_posix() for p in paths}
+            actual = {n for n in archive.namelist() if n.startswith("skills/") and n.endswith(".md")}
+            if actual != names or "plugin.json" not in archive.namelist():
+                raise ValueError("Choose an Artificer revision with the same standalone skills")
+            files = {p.parent.name: archive.read(p.relative_to(ROOT).as_posix()) for p in paths}
+            manifest = json.loads(archive.read("plugin.json"))
+            if not isinstance(manifest, dict) or manifest.get("name") != "artificer":
+                raise ValueError("Expected an Artificer archive")
+            version = manifest.get("version")
+        info = {"condition": "archive", "skill_revision": ref, "skill_version": version}
+    else:
+        files = {p.parent.name: p.read_bytes() for p in paths}
+        info = {"condition": "candidate", "skill_version": read_json(ROOT / "plugin.json")["version"]}
+    digest = hashlib.sha256()
+    for name, content in files.items():
+        digest.update(name.encode() + b"\0" + hashlib.sha256(content).digest())
+    return files, {**info, "skills_sha256": digest.hexdigest()}
+
+
 def exclude_installed_skills(codex_home):
     roots = (Path.home() / ".agents/skills", codex_home / "skills")
     paths = set()
@@ -139,7 +175,7 @@ def exclude_installed_skills(codex_home):
     return "skills.config=[" + ",".join(filters) + "]"
 
 
-def run_codex(request, model, *, fixture=None, result=None, baseline=False, keep=None, show=False):
+def run_codex(request, model, *, skills=None, fixture=None, result=None, keep=None, show=False):
     executable = shutil.which("codex.exe" if os.name == "nt" else "codex")
     if not executable:
         return "blocked", "Native Codex CLI missing from PATH. Use manual review.", ""
@@ -148,11 +184,10 @@ def run_codex(request, model, *, fixture=None, result=None, baseline=False, keep
         if any((parent / ".git").exists() for parent in project.resolve().parents):
             return "blocked", "Choose a temporary directory outside Git repositories.", ""
         project.mkdir()
-        if not baseline:
-            for source in (ROOT / "skills").glob("*/SKILL.md"):
-                folder = project / ".agents" / "skills" / source.parent.name
-                folder.mkdir(parents=True)
-                shutil.copyfile(source, folder / "SKILL.md")
+        for name, content in (skills or {}).items():
+            folder = project / ".agents" / "skills" / name
+            folder.mkdir(parents=True)
+            (folder / "SKILL.md").write_bytes(content)
         if fixture:
             for name, content in fixture["files"].items():
                 path = project / name
@@ -176,7 +211,7 @@ def run_codex(request, model, *, fixture=None, result=None, baseline=False, keep
                    "--enable", "host_skills_read",
                    "-c", "skills.bundled.enabled=false", "-c", "project_doc_max_bytes=0",
                    "-c", exclude_installed_skills(Path(env["CODEX_HOME"]))]
-        if baseline:
+        if not skills:
             command.extend(["-c", "skills.include_instructions=false"])
         if os.name == "nt":
             command.extend(["-c", 'windows.sandbox="mxc"'])
@@ -196,6 +231,7 @@ def run_codex(request, model, *, fixture=None, result=None, baseline=False, keep
                 return "blocked", "Could not confirm an existing Codex ChatGPT login.", ""
             if result is None:
                 result = {}
+            result["prompt_sha256"] = hashlib.sha256(request.encode()).hexdigest()
             start = time.monotonic()
             try:
                 response = run_client([*command, "-"], input=request.encode(), cwd=project,
@@ -306,6 +342,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--explicit", action="store_true", help="Prefix the expected skill")
     mode.add_argument("--baseline", action="store_true", help="Omit project skills")
+    mode.add_argument("--archive", metavar="REV", help="Use skills from a trusted local commit")
     suite = parser.add_mutually_exclusive_group()
     suite.add_argument("--writable", action="store_true", help="Use disposable file fixtures")
     suite.add_argument("--reviews", action="store_true", help="Review development decisions")
@@ -324,7 +361,7 @@ def main():
             parser.error("Writable reviews require an independently checked submission")
         cases = list(scenarios(ROOT, args.explicit, args.writable, args.baseline, args.reviews))
         if not args.target:
-            if args.codex is not None or args.record or args.explicit or args.baseline:
+            if args.codex is not None or args.record or args.explicit or args.baseline or args.archive is not None:
                 parser.error("Select a scenario, skill or all")
             index = {case["scenario"]: case["skill"] for case in cases}
             if args.json:
@@ -342,6 +379,13 @@ def main():
             parser.error("Specify a Codex model")
         context = {"version": read_json(ROOT / "plugin.json")["version"], **revision(),
                    "platform": sys.platform, "environment": "manual", "model": args.codex}
+        if args.archive is not None and not args.archive.strip():
+            parser.error("Specify a trusted local revision")
+        try:
+            skills, condition = skill_inputs(args)
+        except (subprocess.SubprocessError, BadZipFile):
+            parser.error("Cannot read archived skills. Check the local revision and Git history.")
+        context.update(condition)
         if args.codex:
             validate(ROOT)
             context["environment"] = "codex exec, shell disabled, shared sign-in"
@@ -350,9 +394,11 @@ def main():
             result = {k: v for k, v in case.items() if k not in {"request", "fixture"}}
             result.update(status="unverified", selection="unobserved",
                           execution="writable" if args.writable else "response")
+            if args.archive:
+                result["mode"] = "archive"
             show = not args.json or args.record
             if show:
-                print(f"\n{case['scenario']} ({case['mode']})\n{case['request']}", file=sys.stderr)
+                print(f"\n{case['scenario']} ({result['mode']})\n{case['request']}", file=sys.stderr)
             if case["scenario"] in GIT_CASES:
                 if args.codex:
                     result.update(status="blocked", note="Git requires manual supervision")
@@ -362,7 +408,7 @@ def main():
                 keep = args.keep / case["scenario"] if args.keep else None
                 status, reason, answer = run_codex(
                     case["request"], args.codex, fixture=case.get("fixture"),
-                    result=result, baseline=args.baseline, keep=keep, show=show,
+                    result=result, skills=skills, keep=keep, show=show,
                 )
                 result["status"] = status
                 if reason:

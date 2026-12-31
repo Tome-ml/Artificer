@@ -166,11 +166,17 @@ Compare the writable pairs `validation` (Python), `native` (C++), `annotations` 
 `introductions`. Check validation before mutation and the C++ predicates. Compare public
 error behavior and the explanations retained in each project's terminology.
 
-Hold the model and settings fixed. The default offers skills implicitly. Use `--explicit`
-to name the expected skill or `--baseline` to omit project skills. The evaluator filters
-user skills by path for this process and disables project instructions. Baseline runs hide
-the catalog. Check actual discovery and record the CLI version since managed settings can
-affect context. A single comparison is exploratory.
+From one fixed evaluator checkout compare the default candidate with `--baseline` (control
+without skills) and `--archive v0.4.0` (skills from a trusted local Git revision). For example,
+`python scripts/evaluate.py audit.positive --archive v0.4.0 --json` previews the selection.
+Only the standalone instructions change. Archive code never runs. For manual runs supply
+the indicated skills yourself. Use `--explicit` separately since it changes the prompt.
+
+Match the scenario, prompt digest, evaluator revision, permissions, CLI and model settings.
+Use a clean checkout and record the actual environment. Rotate condition order across fresh
+sessions and report variation and failures. Compare task quality before interpreting usage.
+A single comparison is exploratory. The evaluator filters user skills by path and disables
+project instructions. Check actual discovery since managed settings can affect context.
 
 Inspect each check before marking success. A response describing a missing edit fails.
 Record selection only from observed invocations or reads. Leave it unobserved for self-reports.

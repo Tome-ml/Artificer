@@ -571,6 +571,42 @@ class EvaluationChecks(unittest.TestCase):
         with patch.dict(os.environ, {evaluate.CHILD: "1"}), self.assertRaises(SystemExit):
             self.cli("all", "--codex", "model")
 
+    @patch("evaluate.shutil.which", return_value="codex")
+    @patch("evaluate.run_client")
+    def test_control_archive_and_candidate_share_one_task(self, run, _):
+        projects = []
+        inputs = []
+        catalogs = []
+
+        def observe(command, cwd, **kwargs):
+            if "login" in command:
+                return subprocess.CompletedProcess(command, 0, b"", b"Logged in using ChatGPT")
+            inputs.append(kwargs["input"])
+            projects.append(cwd)
+            catalogs.append({p.parent.name for p in cwd.glob(".agents/skills/*/SKILL.md")})
+            self.assertIn("read-only", command)
+            self.assertIn("project_doc_max_bytes=0", command)
+            self.assertEqual("skills.include_instructions=false" in command, len(inputs) == 1)
+            return subprocess.CompletedProcess(command, 0, self.events({"type": "turn.completed"}))
+
+        run.side_effect = observe
+        reports = [self.cli("audit.positive", "--codex", "fixed", *flags)[1]
+                   for flags in (["--baseline"], ["--archive", "HEAD"], [])]
+        self.assertEqual([r["condition"] for r in reports], ["control", "archive", "candidate"])
+        self.assertEqual(len(set(inputs)), 1)
+        self.assertEqual(len(set(projects)), 3)
+        self.assertEqual(catalogs, [set(), EXPECTED_SKILLS, EXPECTED_SKILLS])
+        self.assertEqual(len({r["results"][0]["prompt_sha256"] for r in reports}), 1)
+        self.assertIn("skill_revision", reports[1])
+        self.assertNotIn("skills_sha256", reports[0])
+        self.assertTrue(all(not p.exists() for p in projects))
+        for invalid in ("--baseline", "--explicit"):
+            with self.assertRaises(SystemExit):
+                self.cli("audit.positive", "--archive", "HEAD", invalid)
+        with self.assertRaises(SystemExit):
+            self.cli("audit.positive", "--archive", "missing-ref", "--codex", "fixed")
+        self.assertEqual(len(inputs), 3)
+
     def test_manual_outcomes_need_evidence(self):
         for status, code in (("passed", 0), ("failed", 1), ("blocked", 2),
                              ("unverified", 3), ("skipped", 3), ("requires human review", 3)):
