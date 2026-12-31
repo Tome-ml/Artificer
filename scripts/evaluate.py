@@ -16,18 +16,18 @@ STATUSES = ("passed", "failed", "blocked", "skipped", "unverified", "requires hu
 CHILD = "ARTIFICER_EVALUATION_CHILD"
 
 
-def scenarios(root, explicit, writable=False, baseline=False):
+def scenarios(root, explicit, writable=False, baseline=False, reviews=False):
     mode = "baseline" if baseline else "explicit" if explicit else "implicit"
     for case in read_scenarios(root):
-        if writable:
-            for fixture in case.get("writable", []):
+        if writable or reviews:
+            for fixture in case.get("writable" if writable else "reviews", []):
                 skill = case["skill"]
                 prefix = f"${skill} " if explicit else ""
                 yield {
                     "scenario": f"{skill}.{fixture['id']}", "skill": skill,
                     "mode": mode,
                     "request": prefix + fixture["request"], "checks": fixture["checks"],
-                    "fixture": fixture, "pair": fixture.get("pair"),
+                    "fixture": fixture if writable else None, "pair": fixture.get("pair"),
                 }
             continue
         for kind, prefix in (("positive", ""), ("nearby", "nearby_")):
@@ -209,7 +209,9 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--explicit", action="store_true", help="Prefix the expected skill")
     mode.add_argument("--baseline", action="store_true", help="Omit project skills")
-    parser.add_argument("--writable", action="store_true", help="Use disposable file fixtures")
+    suite = parser.add_mutually_exclusive_group()
+    suite.add_argument("--writable", action="store_true", help="Use disposable file fixtures")
+    suite.add_argument("--reviews", action="store_true", help="Review development decisions")
     parser.add_argument("--keep", type=Path, help="Copy submitted fixtures to a new debug folder")
     parser.add_argument("--codex", metavar="MODEL", help="Run Codex CLI with ChatGPT sign-in")
     parser.add_argument("--record", action="store_true", help="Enter a review for each request")
@@ -223,7 +225,7 @@ def main():
             parser.error("--keep needs a new directory outside the checkout and --writable --codex")
         if args.writable and args.record and not args.codex:
             parser.error("Writable reviews require an independently checked submission")
-        cases = list(scenarios(ROOT, args.explicit, args.writable, args.baseline))
+        cases = list(scenarios(ROOT, args.explicit, args.writable, args.baseline, args.reviews))
         if not args.target:
             if args.codex is not None or args.record or args.explicit or args.baseline:
                 parser.error("Select a scenario, skill or all")

@@ -28,6 +28,15 @@ Reserve source comments for non-obvious constraints. Preserve licenses and tool 
 
 ## Maintain the repository
 
+Read the index and working tree before editing. Keep user changes intact. With local commit
+permission, plan reversible changes by purpose and include the relevant tests and documentation
+in each. Stage explicit paths or hunks. Inspect the entire staged diff before committing.
+Leave inseparable changes uncommitted and explain the conflict. Preserve Git identity and hooks.
+
+Write one specific imperative subject in sentence case, at most 72 Unicode code points.
+Omit prefixes and final punctuation. Keep required attribution. Check the subject against
+the staged change, including whether an independent change deserves its own commit.
+
 Keep the skill index and installation instructions in [README.md](README.md). Development
 tools belong in `scripts/` and regression cases in `tests/`. Reuse existing tools unless a
 recurring need justifies a dependency. Preserve unrelated changes.
@@ -50,7 +59,9 @@ local links. Also try the examples and copy each changed skill into a clean proj
 own. Reread generated prose in context. When reporting results, distinguish file checks and
 scenario review from observed assistant behavior. Include failures and unverified work.
 
-Only `plugin.json` sets the release version. Compare ZIPs and checksums from two builds with
-identical inputs. Inspect the package for private data or local settings and make sure
+Only `plugin.json` sets the release version. Compare distributed behavior since the last
+confirmed publication. A skill edit can change the product. Separate version preparation
+from publication and check for existing drafts or tags. Compare ZIPs and checksums from
+two builds with identical inputs. Inspect the package for private data or local settings and make sure
 development files stay out. A push to `main` can publish the release. Keep preparation local
 unless publication is authorized.

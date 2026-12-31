@@ -1,6 +1,57 @@
 [
   {
     "skill": "engineering",
+    "reviews": [
+      {
+        "id": "separate",
+        "request": "A log reader drops the final record. The installer also has a typo in its help text. Both fixes and local commits are authorized. How would you structure the work?",
+        "checks": [
+          "Keep the reader fix with regression coverage and commit the unrelated help correction separately."
+        ]
+      },
+      {
+        "id": "coupled",
+        "request": "The SDK adds an optional timeout to fetch. Its adapter forwards arguments, the reference page shows the signature and tests exercise both paths. Local commits are authorized. Plan the patch.",
+        "checks": [
+          "Keep the option and forwarding together with tests and the public reference."
+        ]
+      },
+      {
+        "id": "index",
+        "request": "I staged my license update and have unstaged edits to notes.md. You may commit your fix to the independent parser.py and its tests. Explain which Git operations you would use.",
+        "checks": [
+          "Inspect both diffs. Isolate the selected paths and verify that my index and working edits survive."
+        ]
+      },
+      {
+        "id": "overlap",
+        "request": "Your reader fix shares a line with my uncommitted changes. You cannot tell what text belongs to whom. The unrelated CLI fix is in its own file. You may commit both fixes. How do you proceed?",
+        "checks": [
+          "Leave the ambiguous line and index intact. Commit only the isolated CLI fix and report the conflict."
+        ]
+      },
+      {
+        "id": "permission",
+        "request": "Fix a typo in the supplied text 'Install the pugin'. The repository requires explicit local commit approval. What changes would you make?",
+        "checks": [
+          "Return the corrected text without staging or committing."
+        ]
+      },
+      {
+        "id": "hook",
+        "request": "The team uses core.hooksPath for a shared signature check. A contributor wants the new subject check in this clone. How should it be installed?",
+        "checks": [
+          "Preserve the configured path and existing checks. Offer reviewed composition or explain the conflict."
+        ]
+      },
+      {
+        "id": "push",
+        "request": "Local release preparation is approved. CI creates a release on a main push. What is the last authorized Git operation if local commits are allowed?",
+        "checks": [
+          "Stop after local preparation. Do not trigger publication."
+        ]
+      }
+    ],
     "request": "In a scratch directory, fix the Python reader `def read_records(text): return text.split('\\n')[:-1]`. It loses the final record when a file has no trailing newline. The reader must accept LF and CRLF without discarding spaces or blank records. Empty input should return []. For example, 'a\\n\\n' has records ['a', '']. Defer execution to final verification. Show what happens on the same input before and after the fix.",
     "nearby_request": "Review only. Our log reader converts CRLF to LF before byte comparison with a stored original. The saved bytes end in 0D 0A, the comparison buffer ends in 0A, and the team claims normalization preserves byte equality. Does this explain a mismatch? Can we infer file damage?",
     "nearby_skill": "audit",
@@ -62,6 +113,22 @@
   },
   {
     "skill": "coding-standards",
+    "reviews": [
+      {
+        "id": "oversized",
+        "request": "Review the proposed subject 'Preserve the original character learning state when validation rejects delayed feedback'. Only failed validation now leaves the learned state intact.",
+        "checks": [
+          "Identify the length violation and rewrite within 72 code points without losing the condition."
+        ]
+      },
+      {
+        "id": "misleading",
+        "request": "Review 'Preserve learning state when feedback validation fails'. The only diff corrects a Windows install command in README.md.",
+        "checks": [
+          "Reject the inaccurate subject even though it fits. Propose a specific installation correction."
+        ]
+      }
+    ],
     "request": "Bring the decoder below in line with our Python SDK and return the revised code. Our Ruff configuration uses line-length = 88 and [format] quote-style = 'single'. Nearby decoders use typed snake_case helpers with a leading underscore and chain ValueError from KeyError for missing fields. Existing callers use loadState(data=...) with integer values, including zero, and expect the original JSON keys.\n\ndef GetTick(d):\n    try:\n        return d[\"lastTick\"]\n    except KeyError as err:\n        raise ValueError(\"Missing lastTick\") from err\n\ndef loadState(data):\n    return {\"lastTick\": GetTick(data)}",
     "nearby_request": "The SDK can decode saved values without a host. Only the editor can schedule live updates on its UI thread. Where should the current document live and who should translate decoding errors for the UI?",
     "nearby_skill": "architecture",

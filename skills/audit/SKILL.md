@@ -24,9 +24,14 @@ For each consequential claim, locate its source and ask what observation would c
   details from findings.
 - In written material, flag rhetorical triads and other formulaic constructions as editorial
   defects. Show what can be cut or made more precise. Preserve distinctions the reader needs.
+- Read the aggregate diff independently of the plan. Match each subject to its patch. Can
+  one purpose be reverted independently? Flag unrelated edits or missing tests and docs.
+  Trace examples to the actual interface. Look for a simpler solution using existing code.
 - For release readiness, compare the distribution with its build inputs and declared versions.
   Check licenses and installation evidence for supported targets. Could another developer
-  reproduce the result without private settings or undisclosed data?
+  reproduce the result without private settings or undisclosed data? Compare the proposed
+  version with cumulative consumer impact since publication. Report unmet milestone criteria
+  separately from the version decision.
 
 Where permitted, recompute a decisive quantity or try a small counterexample in isolation.
 A timing comparison between a cold baseline and a warm candidate leaves the cause unresolved.

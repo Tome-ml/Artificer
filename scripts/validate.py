@@ -142,9 +142,11 @@ def read_scenarios(root):
                     f"{skill}: provide nonempty {prefix}checks")
         require(case["request"].strip() != case["nearby_request"].strip(),
                 f"{skill}: give the neighboring task a distinct request")
+        reviews = case.get("reviews", [])
         writable = case.get("writable", [])
-        require(isinstance(writable, list), f"{skill}: expected a list of writable fixtures")
-        for fixture in writable:
+        require(isinstance(reviews, list) and isinstance(writable, list),
+                f"{skill}: expected lists of reviews and writable fixtures")
+        for fixture in reviews + writable:
             require(isinstance(fixture, dict), f"{skill}: expected a fixture object")
             key = fixture.get("id")
             require(isinstance(key, str) and re.fullmatch(NAME, key) and key not in identities,
@@ -155,6 +157,9 @@ def read_scenarios(root):
             require(isinstance(checks, list) and checks and all(
                 isinstance(item, str) and item.strip() for item in checks),
                 f"{key}: missing checks")
+            if fixture in reviews:
+                require(key not in {"positive", "nearby"}, f"{key}: reserved scenario name")
+                continue
             files = fixture.get("files")
             edit = fixture.get("edit")
             remove = fixture.get("remove", [])

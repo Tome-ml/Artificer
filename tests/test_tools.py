@@ -449,6 +449,20 @@ class EvaluationChecks(unittest.TestCase):
         self.assertEqual([item["skill"] for item in pair], ["engineering", "audit"])
         self.assertEqual(self.cli("engineering.nearby")[1]["results"], pair[1:])
 
+    def test_development_reviews_are_separate_from_writable_submissions(self):
+        code, index = self.cli("--reviews")
+        self.assertEqual(code, 0)
+        self.assertIn("engineering.index", index)
+        self.assertIn("coding-standards.misleading", index)
+        code, summary = self.cli("--reviews", "all")
+        self.assertEqual(code, 3)
+        self.assertEqual(len(summary["results"]), len(index))
+        for case in evaluate.scenarios(SOURCE, True, reviews=True):
+            self.assertIsNone(case["fixture"])
+            self.assertTrue(case["request"].startswith("$" + case["skill"] + " "))
+            for check in case["checks"]:
+                self.assertNotIn(check, case["request"])
+
     @patch.object(evaluate, "run_codex", side_effect=AssertionError("unexpected live run"))
     def test_invalid_input_and_nested_runs_stop_before_execution(self, _):
         for args in (("missing",), ("all", "--codex", " "), ("--codex", "model")):

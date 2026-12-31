@@ -41,9 +41,14 @@ and record skill selection only when you can observe it.
   and resource costs.
 - For integrations, record the actual host version and platform. A successful build leaves
   runtime behavior unverified. A mock covers only the behavior it models.
-- Check affected documentation links and examples. Reread all generated prose in context.
+- Follow installation and upgrade instructions from a clean directory. Run documented
+  commands and check defaults against observed behavior. Check affected links and examples.
+  Reread all generated prose in context.
   Correct unsupported claims and remove rhetorical triads, including patterns that span
   adjacent sentences. Preserve necessary technical lists.
+- Inspect each new commit against its subject. Where practical, exercise intermediate
+  revisions in disposable copies during this phase. Report any states you could only
+  inspect. Recheck the index and local edits against their starting state.
 
 If a check fails, stay in final verification. Fix the cause within scope and repeat affected
 checks, including invalidated builds. Never hide errors or weaken assertions. Change an

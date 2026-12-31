@@ -14,7 +14,13 @@ python scripts/evaluate.py engineering.nearby --explicit
 python scripts/evaluate.py all --json
 python scripts/evaluate.py --writable
 python scripts/evaluate.py --writable validation
+python scripts/evaluate.py --reviews engineering.index
 ```
+
+Use `--reviews` for decisions such as protecting the index during a local commit. These
+cases assess the response. To demonstrate Git behavior, use a disposable repository with
+local author settings and no remotes. Compare its history and both diffs with the initial
+state. Never contact publication endpoints during an evaluation.
 
 ## Run a session
 

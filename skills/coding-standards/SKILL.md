@@ -1,6 +1,6 @@
 ---
 name: coding-standards
-description: "Apply coding conventions within existing modules, from naming and formatting to types and error handling."
+description: "Apply project conventions to source code and commit subjects. Preserve public names and error behavior."
 ---
 
 # Coding standards
@@ -78,3 +78,20 @@ identifier. Check the diff for accidental API changes.
 In final verification, run applicable style and consumer checks, including markdownlint
 for documentation if configured. A read-only standards check can catch whitespace errors
 or broken links.
+
+## Commit subjects
+
+Read the proposed diff before writing a subject. Use one imperative sentence in sentence
+case. Count Unicode code points before the line ending. The hard limit is 72, including
+spaces. Rewrite a long subject or reconsider unrelated changes. Never truncate it.
+
+Prefer `Preserve learning state when feedback validation fails` to `Fixed bugs`.
+Give the specific outcome. Omit generic claims, promotional wording and lists of edits.
+Avoid unnecessary product names or versions. Keep meaningful identifiers such as `loadState`
+and `config.toml` intact. A release commit can say `Prepare release 0.4.0`.
+
+Use a single line without surrounding whitespace or terminal punctuation. Omit Conventional
+Commit prefixes, emoji and decoration. An issue number alone cannot describe the change.
+Retain required trailers and signatures. Keep Git's merge or revert form when it accurately
+names the operation. Reserve `fixup!` and `squash!` for real autosquash targets. Generated
+subjects have the same length limit. Review the resulting history for accuracy.
