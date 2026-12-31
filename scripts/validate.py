@@ -273,8 +273,8 @@ def validate(root):
         skill_metadata(path)
         check_links(path, path.parent)
     read_scenarios(root)
-    docs = [root / "README.md", root / "AGENTS.md", root / "tests/README.md",
-            *sorted((root / "docs").rglob("*.md"))]
+    docs = [root / "README.md", root / "AGENTS.md", root / "CONTRIBUTING.md",
+            root / "tests/README.md", *sorted((root / "docs").rglob("*.md"))]
     for path in docs:
         check_links(path, root)
     return len(skill_paths), source_digest(root)

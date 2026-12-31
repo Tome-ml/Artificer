@@ -1,30 +1,59 @@
-<p align="center">
-  <img src="assets/logo.png" alt="Artificer" width="256">
-</p>
+<h1 align="center">
+  <img src=".github/assets/artificer-logo.png" alt="Artificer" width="372">
+</h1>
 
-Artificer is Tome.ml's collection of software engineering and experimental research skills
-for coding agents. Each skill gives the agent guidance you can reuse across projects, from
-reproducing a defect to comparing experimental results.
+<div align="center">
+
+[![Latest release](https://img.shields.io/github/v/release/Tome-ml/Artificer?label=version&color=111111&style=flat-square&labelColor=555555)](https://github.com/Tome-ml/Artificer/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/Tome-ml/Artificer/ci.yml?branch=main&label=CI&color=111111&style=flat-square&labelColor=555555)](https://github.com/Tome-ml/Artificer/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT-111111?style=flat-square&labelColor=555555)](LICENSE)
+
+[Skills](#choose-a-skill) · [Install](#use-in-codex) · [Commit checks](#check-commits) · [Contribute](CONTRIBUTING.md)
+
+</div>
+
+Artificer gives coding agents 16 skills for software engineering and experimental research.
+Each skill explains how to make a decision and what evidence to check. You can give an
+agent a development objective and review the resulting patch with its verification results.
+
+## Features
+
+- An agent can trace a defect to a caller, add regression coverage and update affected
+  documentation. With permission, it can split the work into local commits.
+- Release guidance helps the agent choose a version from changes since publication and
+  identify missing evidence before you decide whether to ship.
+- Research skills help distinguish an observed result from what a study can support.
+
+Installing skills grants no Git permissions. The ZIP includes an optional commit validator.
+Each repository chooses whether to enable its hook or CI checks.
+
+## Example
+
+Ask Codex to fix a reader in a project that contains `read_records`.
+
+```text
+$engineering Fix read_records dropping the last record when a file lacks a trailing newline.
+```
+
+Expect a regression case that fails on the original reader and a report of what ran.
+If the agent cannot run the project, check which prerequisite was missing before relying
+on the fix.
 
 ## Choose a skill
-
-Each skill works on its own. For example, `coding-standards` supplies naming defaults while
-respecting the project's public interfaces and formatter settings. Enforcement depends on
-the tools configured in the project.
 
 ### Software engineering
 
 | Task | Skill |
 | --- | --- |
 | Implement a feature or fix a known defect | [engineering](skills/engineering/SKILL.md) |
-| Apply the project's coding conventions | [coding-standards](skills/coding-standards/SKILL.md) |
+| Format code or review a commit subject | [coding-standards](skills/coding-standards/SKILL.md) |
 | Decide who owns state across module boundaries | [architecture](skills/architecture/SKILL.md) |
 | Place files or reorganize a repository | [organization](skills/organization/SKILL.md) |
 | Remove complexity while preserving behavior | [simplification](skills/simplification/SKILL.md) |
 | Clean up comments and API docstrings | [comments](skills/comments/SKILL.md) |
 | Connect a component to its host | [runtime-integration](skills/runtime-integration/SKILL.md) |
 | Plan regression coverage and verify a change | [verification](skills/verification/SKILL.md) |
-| Prepare and check a versioned distribution | [release](skills/release/SKILL.md) |
+| Choose a version and assess release readiness | [release](skills/release/SKILL.md) |
 
 ### Experimental research
 
@@ -45,9 +74,12 @@ the tools configured in the project.
 
 ## Use in Codex
 
-If your client offers Artificer, install it from the plugin directory. For standalone use,
-open PowerShell in a checkout or extracted ZIP. To share one skill with a project, set
-`$project` to its root.
+If your client offers Artificer, install it from the plugin directory. Otherwise extract
+the ZIP from [Releases](https://github.com/Tome-ml/Artificer/releases/latest) or use a
+trusted checkout. Copy the `skills` directory as `.agents/skills/artificer` in your
+project if your client discovers nested folders. Check for existing installations first.
+
+To install just one skill, replace the project path and run from the extracted root.
 
 ```powershell
 $project = 'C:\path\to\your-project'
@@ -59,75 +91,30 @@ if (Get-ChildItem -LiteralPath $folder -Force | Where-Object Name -EQ 'engineeri
 Copy-Item -LiteralPath '.\skills\engineering' -Destination $folder -Recurse -ErrorAction Stop
 ```
 
-### Develop across Windows projects
-
-Use a single directory link from PowerShell 7.2 or newer in the maintained checkout.
-[Codex supports linked skill folders](https://developers.openai.com/codex/skills).
-Its [discovery code](https://github.com/openai/codex/blob/cfbdbdcc4a6308425c91e70d30fca332f1bdd530/codex-rs/ext/skills/src/loader/discovery.rs#L85-L98)
-scans nested directories. First check for duplicate installations, including plugins.
-
-```powershell
-$source = (Resolve-Path -LiteralPath '.\skills' -ErrorAction Stop).Path
-$folder = Join-Path $HOME '.agents\skills'
-$link = Join-Path $folder 'artificer'
-New-Item -ItemType Directory -Path $folder -Force -ErrorAction Stop | Out-Null
-$entries = Get-ChildItem -LiteralPath $folder -Force
-$names = (Get-ChildItem -LiteralPath $source -Directory).Name
-if ($entries | Where-Object Name -In $names) { throw 'Review individual skill copies or links.' }
-$current = $entries | Where-Object Name -EQ 'artificer'
-if (-not $current) {
-    New-Item -ItemType SymbolicLink -Path $link -Target $source -ErrorAction Stop
-} elseif ($current.LinkType -eq 'SymbolicLink' -and
-          $current.ResolveLinkTarget($true).FullName -eq $source) {
-    Write-Output "Already linked to $source"
-} else {
-    throw "Conflict at $link. Inspect the existing entry before continuing."
-}
+```sh
+project="/path/to/your-project"
+folder="$project/.agents/skills"
+mkdir -p "$folder" && mkdir "$folder/engineering" &&
+  cp skills/engineering/SKILL.md "$folder/engineering/"
 ```
 
-Uncommitted edits appear through the link. Moving the checkout breaks it. To remove only
-this link, keep the same variables and confirm its target first.
-
-```powershell
-$current = Get-Item -LiteralPath $link -Force -ErrorAction Stop
-if ($current.LinkType -ne 'SymbolicLink' -or
-    $current.ResolveLinkTarget($true).FullName -ne $source) { throw 'Unexpected target.' }
-Remove-Item -LiteralPath $link
-```
-
-If Windows denies link creation or your client cannot discover nested skills, use the
-first example with `$project = $HOME` for individual user copies. Back up local edits
-outside the skills directory before replacing a copy. Configure cloud environments separately.
+To upgrade, compare installed files with the original and back up any edits outside the
+skills directory. Remove only the copy you installed before repeating setup. For a shared
+Windows checkout, see [linked installation](CONTRIBUTING.md#develop-across-windows-projects).
 
 ### Selection
 
 Check `/skills` in a fresh CLI session after adding skills. Seeing files on disk alone
 doesn't confirm discovery. Codex may choose a relevant skill automatically. Confirm use
 from the session's invocation or file-read evidence. Request a skill explicitly with `$`.
-
-```text
-$engineering Fix read_records dropping the last record when a file lacks a trailing newline.
-```
-
-Expect a regression case and a report of the checks run. CLI 0.176.0 and later normally
-list names and locations initially. The [CLI guide](https://developers.openai.com/codex/skills#skill-descriptions-in-codex-cli)
-describes adding `omit_skill_descriptions = false` under `[features]` in
-`~/.codex/config.toml` and restarting to include descriptions.
-
-[Global instructions](https://developers.openai.com/codex/guides/agents-md) normally live in
-`~/.codex/AGENTS.md`. More specific project instructions take precedence. For example,
-
-```text
-Select relevant Artificer skills automatically. Follow local project requirements and
-maintained code conventions. Run checks only in final verification. Write concise
-technical prose and remove rhetorical triads while preserving necessary lists.
-```
+If a skill is missing, check its folder name and `SKILL.md`. Remove duplicates and restart.
+See the [Codex skills guide](https://developers.openai.com/codex/skills) for discovery settings.
 
 ## Check commits
 
 The checkout and ZIP include `scripts/commits.py`. Use Python 3.10+ with Git on PATH.
 From a repository root with the script at that path, run the applicable command.
-Replace `HEAD~2` with the last commit to exclude.
+Replace `HEAD~2` with the last commit to exclude and use your own message file.
 
 ```powershell
 python scripts/commits.py subject "Reject duplicate feedback in restored snapshots"
@@ -148,22 +135,21 @@ example, `Update docs` fits the limit but fails to identify the correction.
 
 ### Optional local hook
 
-Use a trusted, stable checkout or extracted ZIP. From its root, choose one target checkout.
-Replace the example path. For Semblance and Human Factor, repeat the target step in each
-repository. No dependency or version change is needed.
+Use a trusted checkout or extracted ZIP that will stay in place. Start there and replace
+the example path with the target repository. Repeat for each checkout.
 
-\`\`\`powershell
+```powershell
 $validator = (Resolve-Path -LiteralPath 'scripts/commits.py').Path
 Set-Location -LiteralPath 'C:\path\to\Human Factor'
 python $validator install
 if ($LASTEXITCODE -eq 0) { git hook run commit-msg -- .git/COMMIT_EDITMSG }
-\`\`\`
+```
 
-\`\`\`sh
+```sh
 validator="$PWD/scripts/commits.py"
 cd "/path/to/Semblance" || exit
 python3 "$validator" install && git hook run commit-msg -- .git/COMMIT_EDITMSG
-\`\`\`
+```
 
 For the hook check, substitute an existing UTF-8 message file if there is no previous
 commit message. With Git 2.36+ a valid message exits 0. A 73-character subject should
@@ -179,75 +165,19 @@ Installation preserves existing hooks and refuses configured `core.hooksPath` lo
 For an existing hook, have its owner invoke the trusted validator with `file "$1"` after
 the other successful checks and propagate failure. Removal only deletes an exact match.
 
+### Adopt in another repository
+
+Semblance and Human Factor can share the same validator without changing product versions
+or the Semblance dependency. To enforce the rule in each project's `ci.yml`, use full
+history (`fetch-depth: 0`) in a read-only job for pushes and pull requests. Check out a
+reviewed Artificer revision by full SHA in a separate directory named `artificer`.
+Run `python -I artificer/scripts/commits.py ci` from the consumer root after Python setup.
+Keep publication permissions out of this job. See [range handling](CONTRIBUTING.md#releases).
+
 ## Check and package
 
-The optional tools require the source checkout and a Python 3.10+ virtual environment.
-CI uses Python 3.12. From the checkout, pass a project path to inspect another repository.
+Follow the [contributor guide](CONTRIBUTING.md#check-and-package) for checkout checks
+and reproducible builds. The [evaluation guide](tests/README.md) covers live sessions.
+A push to `main` can publish a release. See [release preparation](CONTRIBUTING.md#releases).
 
-```powershell
-python -m pip install -r requirements-dev.txt
-python scripts/check_prose.py README.md
-python scripts/check_standards.py
-python scripts/check_standards.py '..\another project' --tool ruff --json
-python scripts/validate.py
-python -m unittest discover -s tests -v
-python scripts/package.py
-```
-
-Standards checks include prose. They inspect maintained text for whitespace and encoding
-issues, check local Markdown links and flag ambiguous paths. Git supplies tracked and
-nonignored files. Outside Git, discovery skips common dependency and build folders.
-EditorConfig support covers common filename patterns and basic text settings.
-Review indentation and private Python names against the project's conventions.
-
-Prose checks cover Markdown and the descriptions of skills and plugins. In Python they
-read comments and docstrings, plus literal exception messages. Other source coverage
-is limited to full-line comments with recognized prefixes. The checker flags likely
-rhetorical triads, including repeated sentence openings. It also looks for stock
-introductions and artificial contrasts. These heuristics can miss paraphrases or flag
-necessary lists. Review notices call for a reader's judgment.
-Exit 1 indicates violations. Exit 2 means checks were blocked. Review notices alone exit 0.
-
-External tools run only with `--tool NAME` or `--require NAME` (block if unavailable).
-Use trusted executables on PATH with the project's pinned versions. See `--help` for names.
-Run Clippy, clang-tidy and PSScriptAnalyzer through the project's own trusted workflow.
-The checker reports these as unsupported because they can require build or script execution.
-
-Use the [evaluation guide](tests/README.md) for separate live runs and fixture comparisons.
-Validation reports a digest of the package inputs. The checksum beside
-`dist/artificer-<version>.zip` covers the full archive including the generated guide.
-
-## Releases
-
-Only [plugin.json](plugin.json) sets Artificer's version. Compare all changes on this
-release line with the last confirmed publication. Check GitHub drafts and tags separately.
-Use the [release skill](skills/release/SKILL.md) to judge consumer impact. For example,
-with 0.3.0 published, an installation fix and a new supported skill capability together
-warrant 0.4.0. Repeating the calculation gives the same target.
-
-\`\`\`powershell
-python scripts/version.py --published 0.3.0 fix skill-feature
-\`\`\`
-
-Use `--check` to require the target, or `--sync` to update only this checkout's manifest
-after checking for conflicts. The tool checks local tags. It cannot confirm publication
-or assess compatibility from Git history. Use the final release as the baseline even
-when a patch is already prepared. Review prerelease promotion separately. For another
-product, `--manifest` reads an explicit version from `package.json` or a literal CMake
-project declaration. Reading `pyproject.toml` or `Cargo.toml` requires Python 3.11+.
-Follow inherited or computed versions back to their owner.
-
-The [CI workflow](.github/workflows/ci.yml)
-runs deterministic checks on Windows and Linux for pull requests and pushes to `main`.
-With a full checkout, `python -I scripts/commits.py ci` reads the GitHub event file.
-It checks the PR head excluding base history, or the push tip excluding the previous
-tip, including divergent updates with a common ancestor. A new root is checked alone.
-For an initial branch with unknown ancestry or an unavailable base, validation stops.
-Recover the previous tip and check an explicit range before resolving the CI boundary.
-
-Linux compares two builds. Only a successful push run on `main` can publish. The publishing
-job verifies the transferred ZIP against the original checksum and manifest before
-publishing it with the checksum under `v<version>`. Published releases stay unchanged.
-Inspect drafts or conflicting tags before retrying an interrupted run.
-
-[Contributor instructions](AGENTS.md) · [MIT license](LICENSE) · [Tome.ml](https://tome.ml)
+[Agent instructions](AGENTS.md) · [Tome.ml](https://tome.ml)

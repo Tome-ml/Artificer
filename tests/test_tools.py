@@ -58,7 +58,8 @@ class PackageChecks(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        for name in ("plugin.json", "LICENSE", "README.md", "AGENTS.md"):
+        for name in ("plugin.json", "LICENSE", "README.md", "AGENTS.md", "CONTRIBUTING.md",
+                     "requirements-dev.txt"):
             shutil.copyfile(SOURCE / name, self.root / name)
         for name in ("skills", "assets", "tests", ".github", "scripts"):
             shutil.copytree(SOURCE / name, self.root / name,

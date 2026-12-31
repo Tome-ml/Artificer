@@ -4,7 +4,7 @@ Each entry in [scenarios.json](scenarios.json) pairs a primary task with a nearb
 for another skill. Keep requests self-contained. Define observable checks separately so
 the grader can assess a response without giving the agent a reference answer.
 
-Use the [development environment](../README.md#check-and-package) from the checkout root.
+Use the [development environment](../CONTRIBUTING.md#check-and-package) from the checkout root.
 These commands list or preview cases without starting a model.
 
 ```powershell
