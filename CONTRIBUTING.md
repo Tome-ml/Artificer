@@ -201,11 +201,12 @@ from unverified work. CI makes no model calls.
 Only [plugin.json](plugin.json) sets Artificer's version. Compare all changes on this
 release line with the last confirmed publication. Check GitHub drafts and tags separately.
 Use the [release skill](skills/release/SKILL.md) to judge consumer impact. For example,
-with 0.3.0 published, an installation fix and a new supported skill capability together
-warrant 0.4.0. Repeating the calculation gives the same target.
+while preparing 0.5.0 from published 0.4.0, support for incremental local commits counts
+as a new skill capability. Substitute the confirmed publication and reviewed impacts for
+your release line. A tag for the target stops preparation.
 
 ```powershell
-python scripts/version.py --published 0.3.0 fix skill-feature
+python scripts/version.py --published 0.4.0 skill-feature
 ```
 
 Use `--check` to require the target, or `--sync` to update only this checkout's manifest
