@@ -5,7 +5,8 @@ description: "Remove unnecessary complexity or dependencies from an implementati
 
 # Simplification
 
-Establish what callers rely on before deleting anything. Check tests against the public
+Identify the maintenance problem. If the current path is already direct, keep it. A second
+pass without new evidence should change nothing. Check tests against the public
 contract, including ordering and side effects. Account for failures and saved formats.
 For a focused cleanup, trace one path through its consumers. For a repository-wide pass,
 inventory maintained modules, entry points, build modes and dependencies. Keep changes
@@ -16,13 +17,19 @@ small enough to check independently.
 A branch or option is dead only if no supported path reaches it. Look beyond direct calls
 before removing a dependency. Dynamic imports and registration can hide uses, especially
 in build scripts or on optional platforms. Public names may have external callers. Remove
-stale documentation along with the behavior it described.
+stale documentation along with the behavior it described. Trace options through configuration
+and persisted settings. Retire an unused choice only after checking supported installations.
+
+Compare a dependency with native facilities on the actual inputs. Keep a library when replacing
+it would recreate its parser or lose platform support. Remove unused registrations and build
+entries along with a retired dependency.
 
 When instructions repeat, keep the complete procedure near its owner and link to it.
 Check standalone distributions before removing context a reader would otherwise lose.
 
 Inline a pass-through function if it adds no meaning. Keep it when it preserves an API,
-translates errors, isolates a dependency or provides an extension point in use.
+translates errors, isolates a dependency or provides an extension point in use. Collapse
+factories with no selection or lifetime role. Avoid trading one branch for a registry.
 
 Simplify repeated conditions without compressing the normal path into a dense expression.
 A guard is redundant only if an earlier check guarantees the same invariant on every path.

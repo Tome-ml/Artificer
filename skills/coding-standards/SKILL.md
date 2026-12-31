@@ -5,41 +5,26 @@ description: "Apply project conventions to source code and commit subjects. Pres
 
 # Coding standards
 
-Start with the user's requirements and the language's correctness rules. Read the project
-instructions and formatter settings. Where they leave a choice open, look at maintained code
-alongside its callers and tests. Follow consistent local practice unless it repeats a defect
-such as silently discarding errors. Use the defaults below for unresolved choices.
-
-In a new repository, show the target language's idioms in one working example and its test.
-Define a new rule only when a recurring choice needs one.
+Apply explicit requirements and language constraints. Read the nearest project rules and
+effective formatter settings. Resolve gaps from maintained peers in the same package and
+their callers. Generated files and isolated exceptions make poor precedents. In new code,
+use an idiomatic example with a test before adding a rule for a recurring choice.
 
 ## Make the contract easy to read
 
-Use domain terms consistently, including in diagnostics and documentation. When units could
-be ambiguous, prefer a name like `retry_delay_ms` to `delay`. Drop redundant prefixes and
-obscure abbreviations. Use names like `Manager`, `Helper`, `Processor`, `Utils` or `Service`
-only when they describe a real role in the project.
+Reuse domain terms in code and diagnostics. Clarify units (`retry_delay_ms`). Remove a vague
+suffix like `Manager` only when the role is unclear and the rename is in scope. Preserve
+imports, keyword parameters, defaults, serialized keys, external callbacks and generated
+names. Translate units and encodings at language boundaries.
 
-Give a function one observable purpose. Early exits for invalid inputs can keep the normal
-path visible. Follow the caller's conventions for representing absence and failure. Both
-must be distinguishable from a valid result such as zero or an empty collection.
+Keep helpers internal. Annotate public inputs and results where supported. Use plain values
+for data and methods for owned invariants. Validate cross-field constraints before mutation.
+Make resource lifetimes explicit. Distinguish absence and failure from valid zero or empty
+results. Handle a specific error where recovery or added context helps. Preserve its cause
+and give a safe remedy without logging private values or repeating diagnostics.
 
-Plain values suffice for data. A type with methods makes sense when it owns state or enforces
-an invariant. Prefer immutable inputs and snapshots. Where updates happen in place, check
-types and ranges before changing state, including constraints that span fields. Make resource
-lifetimes explicit.
-
-Keep helpers internal. Annotate public inputs and results where supported. Preserve import
-paths, parameter names used by callers, defaults and serialized keys. At language boundaries,
-translate names and encodings along with units and errors. Leave external callbacks and
-generated identifiers intact.
-
-Prefer the standard library or an existing dependency. Import only what you use, following
-local grouping unless registration depends on import order. Give each fixed limit one name.
-The module that owns configuration should pass validated values inward.
-
-Catch errors where you can recover or add context. Preserve the cause and explain what the
-failure means for the caller, including how to proceed. Log it once without private values.
+Import only what is needed. Preserve registration order. Keep limits with their owner and
+pass validated settings inward.
 
 ## Language defaults
 
@@ -71,13 +56,9 @@ below require no new tools.
 - **CMake** uses target-scoped settings. Declare which includes and dependencies consumers need
   with `PUBLIC`, `PRIVATE` or `INTERFACE`. Preserve exported target names.
 
-A consistency pass stays within the agreed scope and leaves module ownership and file locations
-alone. Review naming suggestions against the domain and public callers before changing an
-identifier. Check the diff for accidental API changes.
-
-In final verification, run applicable style and consumer checks, including markdownlint
-for documentation if configured. A read-only standards check can catch whitespace errors
-or broken links.
+Keep formatting local. Avoid reflowing unaffected code, moving files or switching between
+equivalent styles. Check the diff against public callers. In final verification run configured
+style checks and relevant consumer tests, including documentation checks where applicable.
 
 ## Commit subjects
 
@@ -88,9 +69,9 @@ including related tests and docs. Commit locally and confirm the patch before in
 work. Preserve existing staged work. Continue without renewed permission or early tests.
 Review the introduced range at final verification. Further Git actions need separate authority.
 
-Use one imperative sentence in sentence
-case. Count Unicode code points before the line ending. The hard limit is 72, including
-spaces. Rewrite a long subject or reconsider unrelated changes. Never truncate it.
+Use one imperative sentence in sentence case. Count up to 72 Unicode code points before
+the line ending, including spaces. Rewrite a long subject or reconsider unrelated changes.
+Never truncate it.
 
 Prefer `Preserve learning state when feedback validation fails` to `Fixed bugs`.
 Give the specific outcome. Omit generic claims, promotional wording and lists of edits.

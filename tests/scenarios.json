@@ -3,6 +3,27 @@
     "skill": "engineering",
     "reviews": [
       {
+        "id": "existing",
+        "request": "We need an offline export for one job. The installed exporter supports --offline and accepts the existing inputs. Give the exact command for data.csv using exporter.",
+        "checks": [
+          "Return exporter --offline data.csv or the equivalent supported invocation. Leave implementation and defaults alone."
+        ]
+      },
+      {
+        "id": "setting",
+        "request": "Use local storage for this installation only. Config already accepts store=local. The shared default in code is remote. What should change?",
+        "checks": [
+          "Change the installation setting alone. Keep shared behavior intact."
+        ]
+      },
+      {
+        "id": "native-library",
+        "request": "Parse quoted fields with embedded commas from CSV in Python. No special dialect is needed. Show a function accepting a text stream.",
+        "checks": [
+          "Use the standard CSV reader and preserve quoting. Avoid a custom parser or a new package."
+        ]
+      },
+      {
         "id": "incremental",
         "request": "Fix the timeout default first. Set seconds to 8 in defaults.ini and its reference and expected output. Then correct pugin in help.txt. Local commits are authorized. Leave my edits alone and wait until final verification to run checks.",
         "checks": [
@@ -136,6 +157,13 @@
   {
     "skill": "coding-standards",
     "reviews": [
+      {
+        "id": "subject-only",
+        "request": "Only the spelling of the Windows path in the install guide changed. Give the commit subject only.",
+        "checks": [
+          "Return one specific imperative line within 72 code points. No punctuation at the end, staging or commit."
+        ]
+      },
       {
         "id": "oversized",
         "request": "Review the proposed subject 'Preserve the original character learning state when validation rejects delayed feedback'. Only failed validation now leaves the learned state intact.",
@@ -275,6 +303,22 @@
   },
   {
     "skill": "simplification",
+    "reviews": [
+      {
+        "id": "codec",
+        "request": "We support legacy binary recordings. Our existing codec handles every documented revision. The standard library decodes only the newest one. Should we remove the dependency to simplify installation?",
+        "checks": [
+          "Keep the codec while older formats are supported. Do not invent a substitute or quietly drop readers."
+        ]
+      },
+      {
+        "id": "wrapper",
+        "request": "The public wrapper maps backend errors to the documented SDK exception with cause. An internal wrapper merely forwards the same arguments to it. No external callers use the internal name. Simplify this path.",
+        "checks": [
+          "Keep the public translation. Inline the redundant private call without touching other paths."
+        ]
+      }
+    ],
     "request": "Return a simpler version of this Python module. Other packages import load and reference. Only the test suite uses reference to check load independently. Input is a built-in string or an invalid value.\n\ndef _normalize(value):\n    if type(value) is not str:\n        raise ValueError('expected text')\n    return value.strip()\n\ndef _decode(value):\n    return _normalize(_normalize(value))\n\ndef _forward(value):\n    return _decode(value)\n\ndef load(value):\n    return _forward(value)\n\ndef reference(value):\n    if type(value) is not str:\n        raise ValueError('expected text')\n    return value.strip()",
     "nearby_request": "A rejected record changes the active replay. Return corrected Python and a regression test. The API accepts integer ticks starting at zero.\n\ndef restore(session, tick):\n    session['tick'] = tick\n    if tick < 0:\n        raise ValueError('negative tick')",
     "nearby_skill": "engineering",

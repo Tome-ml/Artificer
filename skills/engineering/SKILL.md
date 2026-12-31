@@ -5,46 +5,38 @@ description: "Implement a feature or fix a defect, including a measured bottlene
 
 # Engineering
 
-Describe the change from the caller's perspective. What should happen on success or failure?
-Which behavior must stay compatible? Read the project instructions and nearby code with its
-tests. Follow the build rules to find consumers you might miss in a source search, including
-packaged clients and bindings for other languages.
+Define success and failure from the caller's perspective. Trace a minimal failing input
+to the first departure from the contract. Check an adjacent working case to distinguish
+causes. Preserve the input for regression coverage and keep the original revision available
+with relevant local edits.
 
-## Scope the work
+Search for existing behavior, including configuration and native host facilities. If a
+supported invocation suffices, show it. A request to set a default may need one setting.
+Remove a conflicting override before adding another path. Leave working code alone.
 
-Check the working tree and index before editing. Trace the change to the instructions a user
-or contributor follows. Check for affected defaults and examples as well as setup, upgrade
-and troubleshooting steps. Correct the implementation if it violates a supported contract.
-Update affected documentation with the change. Leave accurate material alone.
+## Scope the fix
 
-Choose the smallest fix that handles the expected failures. Set provisional boundaries
-around independently reversible outcomes. Revise them as coupling becomes clear. Keep an
-API change with required callers, regression coverage and docs. Separate an unrelated cleanup
-or release preparation. File counts tell you little about whether two changes belong together.
+Find the owner and its tests. Follow affected consumers through build rules, bindings and
+packaged interfaces where compatibility matters. Widen the search if the same failure can
+reach another entry point. For a comprehensive request, cover the full agreed inventory.
 
-## Implementation
+Prefer a local correction using maintained code or standard facilities. Add a dependency
+only for a concrete gap worth its support cost. Keep supported formats and useful errors,
+including causes. Preserve security, accessibility and data integrity. Avoid unrelated
+renames and speculative guards. A new option needs a caller with a distinct requirement.
 
-For a defect, trace a minimal input to the first point where the result goes wrong. That input
-becomes the regression case. Preserve useful errors and stack traces. For comparison, keep
-the original revision accessible with any relevant local changes, using a disposable copy
-if necessary.
+Update affected callers and fixtures. Trace changed defaults through setup and examples,
+including upgrades and troubleshooting. Correct only stale instructions. Keep useful
+comments. Add one only for a constraint a maintainer could otherwise miss.
 
-Fix the cause in the code that owns the behavior. Extend the existing implementation where
-practical. A new dependency needs a concrete use that available libraries cannot reasonably
-support. Update affected callers along with their fixtures and documentation. When removing
-obsolete code, preserve existing checks and public contracts unless the request authorizes
-a change.
-
-For performance work, define a representative workload and a budget with units. Treat a
-suspected bottleneck as a hypothesis. If profiling must wait, save the unchanged baseline and
-its inputs. Profile that version in final verification before relying on the diagnosis.
-Compare the same workload after the change. Include costs such as allocations or time blocked
-on I/O when they affect the caller's latency.
+For performance work, preserve a representative workload with units and a budget. If
+profiling must wait, treat the cause as provisional. Profile the original in final
+verification and compare the same work, including blocking time or allocations where relevant.
 
 ## Local commits
 
-Record HEAD and inspect hooks before editing. Only stage or commit when user instructions
-or applicable project policy permit it. With permission, finish one reversible outcome at
+Before editing, record HEAD and inspect both diffs and hooks. Stage or commit only when user
+instructions or project policy permit it. With permission, finish one reversible outcome at
 a time. Include its tests and documentation. Never build the whole patch and split it later.
 
 Review the working tree, including untracked files. Stage explicit paths or hunks and inspect
@@ -66,12 +58,11 @@ tags, publication, deployment and rewriting history.
 
 ## Final verification
 
-Unless instructed otherwise, defer execution to final verification. Use disposable fixtures
-to protect persistent data. When practical, demonstrate the failure on the original and run
-the same case against the fix. Exercise the public interface beyond the reported case. For
-a reader that drops an unterminated last record, check empty input and supported line endings.
-Make sure spaces and blank records survive.
+Unless directed otherwise, defer execution to this phase. Use disposable fixtures. Reproduce the
+defect on the baseline where practical and check the same input through the fixed public
+interface. For an unterminated final record, also check empty input and both supported
+line endings. Preserve spaces and blank records.
 
-Correct any failures within scope and repeat affected checks. The caller needs to know what
-changed and how to reproduce it. Give the command with its actual result. If a prerequisite
-is missing, say what remains unverified. A mock cannot establish how a live host behaves.
+Review all introduced commits against the cumulative diff. Fix failures in scope and
+repeat affected checks. Report material changes and actual results with commands. Identify
+blocked checks. Mock results leave live behavior unverified.
