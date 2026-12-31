@@ -5,9 +5,9 @@ description: "Write or edit technical documentation and user messages. Turn esta
 
 # Publication
 
-Silently isolate the audience and deliverable from background.
-Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
-acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+Match the edit to the reader and requested extent of revision.
+Silently merge only clear duplicates. Preserve exact requirements and later corrections,
+including output, full scope, permissions and test timing.
 
 Lead with the reader's decision. For a finding, include the limitation that most affects
 its interpretation. Reuse the author's technical terms and define unfamiliar ones once.
@@ -64,11 +64,10 @@ qualifications. Preserve who did what and when. An attempt may fail. A correlati
 establish cause. Keep estimates separate from measurements and flag disputed facts outside
 a style-only edit. Preserve direct quotes and historical records.
 
-Keep each correction with its affected examples. Leave Git alone for returned copy.
-With user or project commit permission, preserve user edits and review both diffs in full.
-Commit each unit locally with tests and docs. Confirm it before starting independent work.
-Use imperative sentence case within 72 Unicode code points without prefixes or final
-punctuation. Respect test timing and check the introduced range in final verification.
+With user or project commit authority, review full working and staged diffs. Preserve user
+edits. Commit each independent revision locally with tests and docs before unrelated work.
+Confirm each commit. Use imperative sentence case (72 Unicode code points maximum, no
+prefix or terminal punctuation). Check the range in final verification.
 
 During final verification, check paths and links. Run examples in a clean environment before
 calling them verified. Label untested steps and list missing sources or release inputs apart

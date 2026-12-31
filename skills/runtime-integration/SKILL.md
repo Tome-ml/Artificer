@@ -5,9 +5,9 @@ description: "Connect a component to a running host through bindings or a proces
 
 # Runtime integration
 
-Silently isolate the host contract from background.
-Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
-acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+Identify the host contract and access limits.
+Silently merge only clear duplicates. Preserve exact requirements and later corrections,
+including output, full scope, permissions and test timing.
 
 Match installed host and platform to the pinned SDK and documented interface. Prefer a
 native extension point. Add a bridge only for a missing capability. Start with one read-only
@@ -50,11 +50,10 @@ before retrying an action that must happen only once.
 Define how the host continues under overload or after a disconnect. Specify a fallback for
 invalid output and report incompatible versions explicitly.
 
-Keep interface changes with their bindings and installation updates.
-With user or project commit permission, preserve user edits and review both diffs in full.
-Commit each unit locally with tests and docs. Confirm it before starting independent work.
-Use imperative sentence case within 72 Unicode code points without prefixes or final
-punctuation. Respect test timing and check the introduced range in final verification.
+With user or project commit authority, review full working and staged diffs. Preserve user
+edits. Commit each binding change locally with tests and docs before unrelated work.
+Confirm each commit. Use imperative sentence case (72 Unicode code points maximum, no
+prefix or terminal punctuation). Check the range in final verification.
 
 ## Final verification
 

@@ -5,25 +5,20 @@ description: "Choose where files belong or reorganize a repository while preserv
 
 # Organization
 
-Silently isolate the requested scope of the move or review from background.
-Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
-acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+Match the inventory to the requested move or full review.
+Silently merge only clear duplicates. Preserve exact requirements and later corrections,
+including output, full scope, permissions and test timing.
 
-For a targeted move, find out how consumers locate the affected files. For a full review,
-account for the purpose and owner of every tracked file, including hidden paths. Compare
-that inventory with the working tree so local edits survive. Protect third-party sources
-and generated files. If generated output needs to change, edit the generator. Preserve
-historical results and frozen protocols.
+Trace affected consumers. In a full review account for every tracked path, including hidden
+files, and compare the working tree. Protect vendor code and historical results. Change
+generators at their source.
 
 ## Where files belong
 
-Follow language conventions and the project's build and packaging rules. The root is for
-files a tool or reader expects there. Group source by the behavior it implements, keeping
-private headers out of the installed set. An optional integration belongs with its host
-assets and setup instructions.
-
-Ship examples that use the public API. Keep fixtures with tests and contributor tools out
-of production packages.
+Respect language and packaging conventions. Reserve the root for expected entry points.
+Group code by behavior. Keep optional integrations with their host assets and setup.
+Use public APIs in examples. Keep fixtures with tests. Exclude private headers and
+contributor tools from product packages.
 
 For a small project prefer one root README with setup and usage. Consolidate duplicate
 procedures at their owner and repair links. Extend the contributor guide for development
@@ -32,26 +27,19 @@ Add a document only when the existing guide cannot serve its audience. Independe
 distributions or tool-required paths may need local instructions. A directory alone never
 justifies a guide. Avoid creating reports as a side effect of maintenance.
 
-The evaluation code belongs with its protocol and provenance. Distinguish tracked reports
-from raw data and keep disposable output and release archives outside maintained source.
-
-## When a move helps
-
-Leave discoverable files in place. A public path change needs an agreed migration. Avoid
-empty categories. Combine fragments maintained and shipped together when this helps
-navigation. Separate packages with different consumers or release cycles. Preserve platform
-differences and independent experimental controls.
-
-Before deleting a file, check how discovery and generated lists include it. Look for indirect
-use in packaging rules and external entry points. Flag uncertain ownership for review.
+Keep evaluation code with protocols and provenance. Preserve frozen studies and independent
+controls. Separate raw data and disposable output from maintained sources.
 
 ## Follow the changed paths
 
-Keep each move with the references and packaging changes it requires.
-With user or project commit permission, preserve user edits and review both diffs in full.
-Commit each unit locally with tests and docs. Confirm it before starting independent work.
-Use imperative sentence case within 72 Unicode code points without prefixes or final
-punctuation. Respect test timing and check the introduced range in final verification.
+Keep discoverable files in place. Public paths need an agreed migration. Avoid empty
+categories. Group files shipped together unless consumers or platforms require separation.
+Check generated lists and indirect entry points before deletion. Flag uncertain ownership.
+
+With user or project commit authority, review full working and staged diffs. Preserve user
+edits. Commit each independent move locally with tests and docs before unrelated work.
+Confirm each commit. Use imperative sentence case (72 Unicode code points maximum, no
+prefix or terminal punctuation). Check the range in final verification.
 
 Trace each move through imports, includes, build scripts, package and test discovery, CI
 workflows, documentation links and asset references. Check the spelling and case of runtime

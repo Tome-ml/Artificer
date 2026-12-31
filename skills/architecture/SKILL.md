@@ -5,9 +5,9 @@ description: "Decide which module owns state or behavior and define how callers 
 
 # Architecture
 
-Silently isolate the boundary decision from background.
-Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
-acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+Identify the decision facing the caller before proposing a boundary.
+Silently merge only clear duplicates. Preserve exact requirements and later corrections,
+including output, full scope, permissions and test timing.
 
 Follow a real caller through failure and cleanup. Check exports against consumers, tests
 and build targets for implicit guarantees such as borrowed lifetimes. If the owner can meet
@@ -42,11 +42,10 @@ external effects at the narrowest existing boundary.
 Require a current consumer for a new layer. Which caller selects implementations at runtime?
 Prefer direct calls unless isolation or independent deployment justifies indirection.
 
-For an authorized implementation, keep a contract migration with its required callers.
-With user or project commit permission, preserve user edits and review both diffs in full.
-Commit each unit locally with tests and docs. Confirm it before starting independent work.
-Use imperative sentence case within 72 Unicode code points without prefixes or final
-punctuation. Respect test timing and check the introduced range in final verification.
+With user or project commit authority, review full working and staged diffs. Preserve user
+edits. Commit each migration locally with tests and docs before unrelated work.
+Confirm each commit. Use imperative sentence case (72 Unicode code points maximum, no
+prefix or terminal punctuation). Check the range in final verification.
 
 Show an actual call and its failure path. Compare migration cost with leaving the contract
 intact. Account for clients upgrading at different times and how to roll back persisted

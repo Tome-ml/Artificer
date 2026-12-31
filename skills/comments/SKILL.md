@@ -5,9 +5,9 @@ description: "Edit source comments and API docstrings to explain hidden constrai
 
 # Comments
 
-Silently isolate the requested commentary changes from background.
-Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
-acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+Separate comment cleanup from permission to change code.
+Silently merge only clear duplicates. Preserve exact requirements and later corrections,
+including output, full scope, permissions and test timing.
 
 Read the surrounding code and contract. What might a maintainer reasonably get wrong
 without this explanation? Keep that information close to the decision. If the code and
@@ -26,29 +26,19 @@ Correct obsolete claims. Remove declaration summaries that repeat names, duplica
 instructions and change diaries. Cut decorative banners and prompt references. For new
 short comments use an initial capital and omit final punctuation where conventions allow.
 
-API documentation needs complete sentences. Explain what the signature leaves open, including
-valid ranges, units, special return values and side effects on failure. A docstring may appear
-in runtime help. Check introspection and generated documentation before changing it. Follow
-project conventions and retain required tags.
+Preserve required documentation and tags. Explain ranges, units, special results and
+failure effects in complete sentences. Check docstrings against runtime help.
 
-A repository-wide pass covers all maintained first-party source, including commented-out code
-and TODOs. Watch for strings and fixtures that resemble comments. Leave generated and vendored
-files alone. These items must stay in their original positions.
+For a full cleanup include all maintained source, even commented-out code. Exclude
+generated and vendored files. Distinguish comments from fixtures and strings. Preserve
+attribution, licenses, shebangs, directives, suppressions, formatter controls and bundler
+or generation markers in place. Review notices in context. Stop when another pass would
+only restyle correct comments.
 
-- License notices, including copyright and SPDX identifiers
-- Shebangs and preprocessor directives
-- Linter suppressions and formatter controls
-- Type-checking directives
-- Bundler markers and required generated metadata
-
-Keep attribution. Review prose notices in context. Repeating cleanup against the same
-source should leave no diff.
-
-Keep the explanation with the behavior it protects when both are changing.
-With user or project commit permission, preserve user edits and review both diffs in full.
-Commit each unit locally with tests and docs. Confirm it before starting independent work.
-Use imperative sentence case within 72 Unicode code points without prefixes or final
-punctuation. Respect test timing and check the introduced range in final verification.
+With user or project commit authority, review full working and staged diffs. Preserve user
+edits. Commit each independent cleanup locally with tests and docs before unrelated work.
+Confirm each commit. Use imperative sentence case (72 Unicode code points maximum, no
+prefix or terminal punctuation). Check the range in final verification.
 
 Leave executable code intact for a comment-only request. When code changes are in scope,
 a clearer local name may make an explanation unnecessary. Review the diff for lost meaning

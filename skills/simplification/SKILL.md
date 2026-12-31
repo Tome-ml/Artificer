@@ -5,28 +5,20 @@ description: "Remove unnecessary complexity or dependencies from an implementati
 
 # Simplification
 
-Silently isolate the simplification goal and invariants from background.
-Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
-acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+Identify the maintenance problem and what must stay compatible.
+Silently merge only clear duplicates. Preserve exact requirements and later corrections,
+including output, full scope, permissions and test timing.
 
-Identify the maintenance problem. If the current path is already direct, keep it. A second
-pass without new evidence should change nothing. Check tests against the public
-contract, including ordering and side effects. Account for failures and saved formats.
-For a focused cleanup, trace one path through its consumers. For a repository-wide pass,
-inventory maintained modules, entry points, build modes and dependencies. Keep changes
-small enough to check independently.
+Leave a direct implementation alone. Repeated cleanup should produce no diff. Check the
+contract for ordering, side effects, saved formats and errors. Trace affected consumers.
+For a full review include every maintained module, entry point, build mode and dependency.
 
 ## What can go
 
-A branch or option is dead only if no supported path reaches it. Look beyond direct calls
-before removing a dependency. Dynamic imports and registration can hide uses, especially
-in build scripts or on optional platforms. Public names may have external callers. Remove
-stale documentation along with the behavior it described. Trace options through configuration
-and persisted settings. Retire an unused choice only after checking supported installations.
-
-Compare a dependency with native facilities on the actual inputs. Keep a library when replacing
-it would recreate its parser or lose platform support. Remove unused registrations and build
-entries along with a retired dependency.
+Before retiring a branch or dependency check dynamic imports, registration, persisted
+settings, optional platforms and external callers. Compare native facilities on real
+inputs. Keep a library when removal would recreate its parser or lose platform support.
+Remove obsolete documentation and build entries with the behavior they describe.
 
 When instructions repeat, keep the complete procedure near its owner and link to it.
 Check standalone distributions before removing context a reader would otherwise lose.
@@ -47,11 +39,10 @@ Combine fragments that implement one rule and change together. Duplication can b
 when sharing would add branches or couple unrelated decisions. Preserve independent reference
 implementations and experimental controls even when their outputs match.
 
-One removable dependency can be independent of a control-flow cleanup.
-With user or project commit permission, preserve user edits and review both diffs in full.
-Commit each unit locally with tests and docs. Confirm it before starting independent work.
-Use imperative sentence case within 72 Unicode code points without prefixes or final
-punctuation. Respect test timing and check the introduced range in final verification.
+With user or project commit authority, review full working and staged diffs. Preserve user
+edits. Commit each independent cleanup locally with tests and docs before unrelated work.
+Confirm each commit. Use imperative sentence case (72 Unicode code points maximum, no
+prefix or terminal punctuation). Check the range in final verification.
 
 Review whether the new path is easier to follow, regardless of line count. Remove leftovers
 and keep existing assertions. During final verification, compare representative outputs and

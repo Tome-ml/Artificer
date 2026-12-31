@@ -5,9 +5,9 @@ description: "Apply project conventions to source code and commit subjects. Pres
 
 # Coding standards
 
-Silently isolate the requested edit or subject from background.
-Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
-acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+Distinguish a requested edit from a subject or review alone.
+Silently merge only clear duplicates. Preserve exact requirements and later corrections,
+including output, full scope, permissions and test timing.
 
 Apply explicit requirements and language constraints. Read the nearest project rules and
 effective formatter settings. Resolve gaps from maintained peers in the same package and
@@ -32,33 +32,29 @@ pass validated settings inward.
 
 ## Language defaults
 
-Respect EditorConfig and formatter output. Use UTF-8 with repository line endings and a final
-newline. Remove stray trailing spaces without changing significant whitespace. Aim for 100
-columns. Indent Python and C++ by four spaces, YAML and CMake by two. Group related statements
-without decorative separators. Use the project's pinned tools where available. The defaults
-below require no new tools.
+Follow EditorConfig and pinned formatters. Default to UTF-8, repository line endings,
+a final newline and 100 columns. Preserve meaningful whitespace. Use four spaces for
+Python and C++, two for CMake and YAML.
 
-- **Python** uses `snake_case` for modules, functions and variables. Use `PascalCase` for types
-  and `UPPER_CASE` for constants. Prefix internal names with an underscore. Group standard
-  library imports first and local imports last, with third-party packages between them.
-  Ruff settings govern style. Use context managers for resources and chain translated exceptions.
-- **C++** uses `PascalCase` types and `snake_case` functions and variables. Follow local filename
-  conventions. Headers should include direct dependencies without exposing private details.
-  Use `constexpr` for fixed values. Tie cleanup to object lifetime (RAII). Pass small values by
-  value and borrow larger read-only inputs by const reference. Follow clang-format and
-  applicable clang-tidy checks.
-- **Rust** uses `snake_case` for modules and functions. Use `UpperCamelCase` for types and
-  `SCREAMING_SNAKE_CASE` for constants. Borrow when ownership stays with the caller. Use
-  `Option` for absence and `Result` for fallible operations. Follow rustfmt and Clippy.
-- **TypeScript and JavaScript** use `camelCase` helpers and `PascalCase` types or classes. Prefer
-  `const` for stable bindings. Narrow unknown inputs at runtime and use type-only imports where
-  supported. Follow the project's module system and Biome settings if present.
-- **Lua** favors local `camelCase` helpers and explicit module exports. Host names must stay
-  intact. Preserve load order and multiple return values. Follow StyLua.
-- **PowerShell** uses approved Verb-Noun function names and full command names. Keep objects on
-  the output stream and handle native exit codes explicitly. Follow PSScriptAnalyzer.
-- **CMake** uses target-scoped settings. Declare which includes and dependencies consumers need
-  with `PUBLIC`, `PRIVATE` or `INTERFACE`. Preserve exported target names.
+- **Python** uses `snake_case`, `PascalCase` types and `UPPER_CASE` constants. Prefix internal
+  names with an underscore. Order imports from standard library through third-party to local.
+  Follow Ruff. Use context managers and chain translated exceptions.
+- **C++** uses `PascalCase` types and `snake_case` functions and variables. Include direct
+  dependencies. Keep private details out of headers. Prefer RAII and `constexpr` constants.
+  Pass small values directly and larger read-only inputs by const reference. Follow
+  clang-format and clang-tidy.
+- **Rust** uses `snake_case`, `UpperCamelCase` types and `SCREAMING_SNAKE_CASE` constants.
+  Borrow caller-owned data. Use `Option` for absence and `Result` for errors. Follow rustfmt
+  and Clippy.
+- **TypeScript and JavaScript** use `camelCase` helpers and `PascalCase` types. Prefer `const`.
+  Narrow unknown inputs at runtime. Respect module and Biome settings. Use type imports
+  where supported.
+- **Lua** favors local `camelCase` helpers and explicit exports. Preserve host names, load
+  order and multiple returns. Follow StyLua.
+- **PowerShell** uses approved Verb-Noun names and full commands. Return objects and check
+  native exit codes. Follow PSScriptAnalyzer.
+- **CMake** scopes settings by target. Mark consumer dependencies `PUBLIC`, `PRIVATE` or
+  `INTERFACE` as appropriate. Preserve exported names.
 
 Keep formatting local. Avoid reflowing unaffected code, moving files or switching between
 equivalent styles. Check the diff against public callers. In final verification run configured
@@ -73,17 +69,10 @@ including related tests and docs. Commit locally and confirm the patch before in
 work. Preserve existing staged work. Continue without renewed permission or early tests.
 Review the introduced range at final verification. Further Git actions need separate authority.
 
-Use one imperative sentence in sentence case. Count up to 72 Unicode code points before
-the line ending, including spaces. Rewrite a long subject or reconsider unrelated changes.
-Never truncate it.
+Write one imperative line in sentence case within 72 Unicode code points including spaces.
+Rewrite long subjects without truncating identifiers. Give the specific outcome, such as
+`Preserve learning state when feedback validation fails`. Omit surrounding whitespace,
+prefixes, decoration and terminal punctuation. An issue number alone is insufficient.
 
-Prefer `Preserve learning state when feedback validation fails` to `Fixed bugs`.
-Give the specific outcome. Omit generic claims, promotional wording and lists of edits.
-Avoid unnecessary product names or versions. Keep meaningful identifiers such as `loadState`
-and `config.toml` intact. A release commit can say `Prepare release 0.4.0`.
-
-Use a single line without surrounding whitespace or terminal punctuation. Omit Conventional
-Commit prefixes, emoji and decoration. An issue number alone cannot describe the change.
-Retain required trailers and signatures. Keep Git's merge or revert form when it accurately
-names the operation. Reserve `fixup!` and `squash!` for real autosquash targets. Generated
-subjects have the same length limit. Review the resulting history for accuracy.
+Retain required trailers and signatures. Preserve accurate Git merge and revert forms.
+Reserve `fixup!` and `squash!` for actual autosquash targets. The limit still applies.

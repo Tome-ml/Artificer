@@ -5,9 +5,9 @@ description: "Assess software or research claims independently. Give a verdict o
 
 # Audit
 
-Silently isolate the claim and review scope from background.
-Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
-acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+Treat review as read-only unless repairs are requested.
+Silently merge only clear duplicates. Preserve exact requirements and later corrections,
+including output, full scope, permissions and test timing.
 
 For a patch, inspect the diff and affected callers. For a full audit, account for all
 maintained components, including build and distribution paths. Go deeper where failure
@@ -20,23 +20,17 @@ For each consequential claim, seek evidence that could contradict it. Before rai
 defect, establish a reachable trigger and check upstream validation or other mitigations.
 Look for missing requirements that a patch-only review could overlook.
 
-- For software, follow a real caller through a state change. What does the public contract
-  promise if that change fails? Check recovery and compatibility against actual use and the
-  documentation. Which test would catch a violation? Trace ownership and dependency direction
-  to find complexity that makes a specific change or recovery harder.
-- For research, reconstruct the calculation from the original inputs and account for
-  exclusions. Check the protocol for leakage and unequal budgets. Hidden state can link
-  observations counted as independent. Could missing failures explain the result? Consider
-  simpler explanations. Verify permission to collect and share data, omitting personal
-  details from findings.
+- Trace a real caller through failure and recovery. Check compatibility and test coverage.
+  Flag complexity only where ownership or dependencies cause a concrete problem.
+- Reconstruct research results from inputs and exclusions. Check leakage, unequal budgets,
+  hidden dependence and missing failures. Consider simpler explanations. Verify permission
+  to collect and share data. Omit private details.
 - In prose, distinguish rhetoric from necessary lists. Check examples against the interface.
 - Match each subject to its patch. Can one purpose be reverted independently? Look for
   missing tests or docs. Confirm findings against the aggregate diff.
-- For release readiness, compare the distribution with its build inputs and declared versions.
-  Check licenses and installation evidence for supported targets. Could another developer
-  reproduce the result without private settings or undisclosed data? Compare the proposed
-  version with cumulative consumer impact since publication. Report unmet milestone criteria
-  separately from the version decision.
+- For release readiness compare the package with inputs and versions. Check licensing,
+  reproducibility and supported installs. Separate unmet milestones from cumulative
+  consumer impact since publication.
 
 Where permitted, recompute a decisive quantity or try a small counterexample in isolation.
 A timing comparison between a cold baseline and a warm candidate leaves the cause unresolved.
@@ -50,11 +44,10 @@ check that would resolve uncertainty. Separate risks from observed failures. Omi
 preferences unless asked. A clean verdict is valid. Explain its coverage and limitations.
 Distinguish missing evidence from contradictory results.
 
-A review grants no edit permission. For requested repairs, separate independent causes.
-With user or project commit permission, preserve user edits and review both diffs in full.
-Commit each unit locally with tests and docs. Confirm it before starting independent work.
-Use imperative sentence case within 72 Unicode code points without prefixes or final
-punctuation. Respect test timing and check the introduced range in final verification.
+With user or project commit authority, review full working and staged diffs. Preserve user
+edits. Commit each independent repair locally with tests and docs before unrelated work.
+Confirm each commit. Use imperative sentence case (72 Unicode code points maximum, no
+prefix or terminal punctuation). Check the range in final verification.
 
 If repairs are requested, fix the cause and defer executable checks to final verification
 unless instructed otherwise. Preserve the original findings and show which ones the new
