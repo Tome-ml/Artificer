@@ -1239,6 +1239,35 @@ class VersionChecks(unittest.TestCase):
                         version.assess(path, "0.4.2", ["feature"], sync=True)
                 self.assertEqual(path.read_bytes(), initial.replace(b"0.4.2", b"0.5.0", 1))
 
+    def test_reassess_the_full_release_across_sessions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "plugin.json"
+            path.write_bytes(b'{\n  "name": "artificer",\n  "version": "0.4.0"\n}\n')
+            with patch.object(version, "MANIFEST", path), redirect_stdout(io.StringIO()) as out:
+                impacts = ["fix"]
+                version.assess(path, "0.4.0", impacts, sync=True)
+                self.assertEqual(version.read_version(path), "0.4.1")
+                impacts.append("skill-feature")
+                version.assess(path, "0.4.0", impacts, sync=True)
+                self.assertEqual(version.read_version(path), "0.5.0")
+                impacts.append("packaged-fix")
+                with patch.object(Path, "write_bytes", side_effect=AssertionError):
+                    version.assess(path, "0.4.0", impacts, sync=True)
+                    self.assertIn("Keep the prepared version 0.5.0", out.getvalue())
+                    version.assess(path, "0.5.0", ["editorial"], sync=True)
+                version.assess(path, "0.5.0", ["fix"], sync=True)
+                self.assertEqual(version.read_version(path), "0.5.1")
+
+    def test_pending_prerelease_needs_a_promotion_decision(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "plugin.json"
+            original = b'{\n  "name": "artificer",\n  "version": "0.5.0-rc.1"\n}\n'
+            path.write_bytes(original)
+            with patch.object(version, "MANIFEST", path), self.assertRaisesRegex(
+                    ValueError, "promotion"):
+                version.assess(path, "0.4.0", ["feature"], sync=True)
+            self.assertEqual(path.read_bytes(), original)
+
     def test_manifest_scope_and_indirection(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "package.json"

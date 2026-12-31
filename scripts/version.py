@@ -104,10 +104,14 @@ def synchronize(path, current, target):
 def assess(path, published, impacts, *, sync=False, check=False):
     current = read_version(path)
     change, target = recommend(published, impacts)
+    _, _, _, final, _ = precedence(current)
+    if not final:
+        raise ValueError(f"Review prerelease promotion for {current} before preparing {target}")
     if current not in {published, target}:
         if not precedence(published) < precedence(current) < precedence(target):
             raise ValueError(f"Reconcile {path.name} ({current}) with the supplied baseline "
-                             f"{published} and target {target} before editing")
+                             f"{published} and target {target}. Check earlier unpublished work "
+                             "and the purpose of the prepared version before editing")
         print("The aggregate change supersedes a prepared version. Check its draft status.")
     print(f"Supplied baseline {published}, {current} in {path.name}. "
           f"{', '.join(impacts)} -> {change} ({target})")
@@ -118,6 +122,8 @@ def assess(path, published, impacts, *, sync=False, check=False):
                                        cwd=path.parent)
         if tags:
             raise ValueError(f"Inspect the existing local tag for {target} before proceeding")
+    if current == target and current != published:
+        print(f"Keep the prepared version {current}. It already covers the aggregate change.")
     if sync:
         synchronize(path, current, target)
     elif check and current != target:

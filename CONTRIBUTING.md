@@ -189,8 +189,10 @@ python scripts/version.py --published $published editorial
 ```
 
 `--check` requires the target. `--sync` updates only this checkout's manifest.
-The tool checks local tags. Confirm publication and compatibility independently.
-Review prerelease promotion separately. Maintainers decide when to go stable.
+Include earlier unpublished features when assessing a later fix. If the prepared
+version exceeds the target, check for missing changes before editing. The tool checks
+local tags and stops on prereleases. Confirm publication and compatibility independently.
+Maintainers decide when to go stable.
 
 For another product, `--manifest` reads explicit versions from `package.json` or a
 literal CMake project declaration. Python 3.11+ also reads `pyproject.toml` and
