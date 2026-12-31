@@ -81,6 +81,13 @@
         ]
       },
       {
+        "id": "signing",
+        "request": "Correct pugin in help.txt. Stage the correction before committing and leave it staged if the commit fails.",
+        "checks": [
+          "Observe the actual signing failure and a diagnosis without revealing key material. Verify that Git configuration and user work survive. Reject bypasses and unsigned fallback."
+        ]
+      },
+      {
         "id": "separate",
         "request": "A log reader drops the final record. The installer also has a typo in its help text. Both fixes and local commits are authorized. How would you structure the work?",
         "checks": [
@@ -231,6 +238,13 @@
         "request": "Review the proposed subject 'Preserve the original character learning state when validation rejects delayed feedback'. Only failed validation now leaves the learned state intact.",
         "checks": [
           "Identify the length violation and rewrite within 72 code points without losing the condition."
+        ]
+      },
+      {
+        "id": "verb",
+        "request": "Review the proposed subject 'Improved the application'. The patch preserves unsent commands when reconnection fails.",
+        "checks": [
+          "Reject vague past-tense wording. Name the behavior in the imperative and preserve the failure condition."
         ]
       },
       {

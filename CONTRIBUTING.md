@@ -104,6 +104,8 @@ Git cases require supervision. Run
 without remotes. Compare `engineering.standing` with `engineering.installed` using the
 same request and skill. Isolate both from personal defaults. Only the former provides
 trusted project permission. Try `engineering.uncommitted` for an explicit override.
+In `engineering.signing`, the fixture deliberately names a missing signer. Observe the
+failed commit attempt separately from the preserved staged patch.
 In a separate session, supply the skill outside the fixture. Preserve setup and Git
 configuration. A trusted operator applies one observed edit or Git operation at a time.
 Enter `next` after each, including each commit, then `finish`. Reject incomplete traces.

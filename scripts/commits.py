@@ -11,10 +11,7 @@ import sys
 from pathlib import Path
 
 LIMIT = 72
-PREFIX = re.compile(
-    r"(?:feat(?:ure)?|(?:bug|hot)?fix|build|chore|ci|docs?|perf|refactor|revert|style|tests?|"
-    r"release)(?:\([^()\n]+\))?!?:|[a-z][a-z0-9-]*(?:\([^()\n]+\)!?|!):", re.IGNORECASE
-)
+PREFIX = re.compile(r"[a-z][a-z0-9-]*(?:\([^()\n]+\))?!?:", re.IGNORECASE)
 DECORATION = re.compile(
     r"[\x00-\x1f\x7f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff"
     r"\u20e3\u231a\u231b\u23e9-\u23f3\u23f8-\u23fa\u2500-\u27bf\u2b00-\u2bff"
@@ -38,6 +35,8 @@ def violations(subject):
         yield "omit terminal punctuation"
     if PREFIX.match(subject):
         yield "omit the Conventional Commit prefix"
+    if not GENERATED.match(subject) and (not subject[0].isalpha() or subject[0].islower()):
+        yield "begin with an imperative verb in sentence case"
     if DECORATION.search(subject):
         yield "remove control characters, emoji or decoration"
     if re.fullmatch(r"#\d+", subject):

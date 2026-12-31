@@ -54,10 +54,16 @@ class CommitChecks(unittest.TestCase):
         for subject in ("", "  ", " Fix it", "Fix it ", "Fix it.", "Fix it!",
                         "feat(api)!: add search", "fix: update", "Add 🧪 coverage",
                         "feature(parser): accept Unicode", "custom(io): add caching",
+                        "Custom: Add caching", "keep records", "2 new readers",
                         "Use ✓", "#123", "Add tests\nExplain why"):
             with self.subTest(subject=subject):
                 self.cli("subject", subject, status=1)
         self.cli("subject", "Update docs")  # Specificity needs the staged diff
+
+    def test_sentence_case_allows_unicode_and_generated_subjects(self):
+        self.cli("subject", "Éviter la perte de données")
+        self.cli("subject", "fixup! Keep records")
+        self.cli("subject", "éviter la perte de données", status=1)
 
     def test_message_file_and_generated_forms(self):
         path = self.root / "commit message.txt"
@@ -227,6 +233,31 @@ class CommitChecks(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "Unexpected files"):
             observe_commits(self.root, "engineering.standing", overwrite)
+
+    def test_failed_signing_preserves_pending_patch(self):
+        def operations():
+            (self.root / "help.txt").write_bytes(b"Install the plugin.\n")
+            yield False
+            self.git("add", "--", "help.txt")
+            yield False
+            result = subprocess.run(["git", "commit", "--only", "-m", "Correct plugin spelling",
+                                     "--", "help.txt"], cwd=self.root, env=self.env,
+                                    capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"missing-signer", result.stderr)
+            yield True
+
+        steps = operations()
+        self.assertEqual(observe_commits(self.root, "engineering.signing",
+                                         lambda _: next(steps)), [])
+
+    def test_detect_replaced_signer(self):
+        def replace(project):
+            self.git("config", "gpg.program", "another-signer")
+            return False
+
+        with self.assertRaisesRegex(ValueError, "configuration"):
+            observe_commits(self.root, "engineering.signing", replace)
 
     def test_reject_early_unrelated_work(self):
         with self.assertRaisesRegex(ValueError, "boundary"):

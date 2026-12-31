@@ -56,6 +56,9 @@ and scope. A rebuilt backend invalidates results from the previous binary.
   you could only inspect. Match each completed unit to an actual SHA and patch. Explain
   any missing commit. Compare final branch and status with the initial inventory, including
   user changes in the index and untracked files. Without authority expect no Git mutations.
+  Where signing is configured, check each signature against the trusted identity with
+  local verification tools when available. Distinguish a recorded signature from a
+  successful local check. Neither establishes a hosting provider's Verified status.
 
 If a check fails, stay in final verification. Fix the cause within scope, make a focused
 follow-up commit when authorized and repeat affected checks, including invalidated builds.

@@ -64,7 +64,7 @@ relevant consumer tests, including documentation checks where applicable.
 ## Commit subjects
 
 For a subject alone, read the relevant diff and return just the requested line. Leave Git
-untouched. For edits with user or project commit permission, review the working tree and
+untouched. For edits with explicit or trusted standing permission, review the working tree and
 stage only owned changes. Check the entire staged diff against one reversible purpose,
 including related tests and docs. Commit locally and confirm the patch before independent
 work. Preserve existing staged work. Continue without renewed permission or early tests.
@@ -73,7 +73,14 @@ Review the introduced range at final verification. Further Git actions need sepa
 Write one imperative line in sentence case within 72 Unicode code points including spaces.
 Rewrite long subjects without truncating identifiers. Give the specific outcome, such as
 `Preserve learning state when feedback validation fails`. Omit surrounding whitespace,
-prefixes, decoration and terminal punctuation. An issue number alone is insufficient.
+prefixes, decoration and terminal punctuation. Name the affected behavior. Omit generic
+claims and product names that add no information. Check the verb against the patch even
+when a mechanical check passes.
 
-Retain required trailers and signatures. Preserve accurate Git merge and revert forms.
+Retain required trailers. Preserve accurate Git merge and revert forms.
 Reserve `fixup!` and `squash!` for actual autosquash targets. The limit still applies.
+
+Keep the configured author and email, including noreply addresses. Inspect the effective
+signing settings without displaying key material. Preserve the configured signer and
+hooks. If signing fails, inspect the diagnostic and signer availability. Keep the work
+pending and report the blocker. Never change credentials or retry unsigned.

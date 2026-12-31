@@ -144,8 +144,9 @@ Git-generated subjects. Omit prefixes and terminal punctuation. Keep required tr
 Standard merges, reverts and autosquash messages may retain their bodies.
 
 Exit 0 means the mechanical checks passed, 1 reports violations and 2 means the check
-was blocked. Review the diff for accuracy and scope. `Update docs` fits the limit but
-doesn't identify the correction.
+was blocked. The validator checks the initial letter of ordinary subjects. Review the
+verb and meaning against the patch. `Update docs` fits the limit but doesn't identify
+the correction.
 
 ### Optional local hook
 
