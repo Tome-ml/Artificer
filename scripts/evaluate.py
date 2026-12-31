@@ -145,7 +145,8 @@ def skill_inputs(args):
         data = git("archive", "--format=zip", ref, "--", "skills", "plugin.json")
         with ZipFile(io.BytesIO(data)) as archive:
             names = {p.relative_to(ROOT).as_posix() for p in paths}
-            actual = {n for n in archive.namelist() if n.startswith("skills/") and n.endswith(".md")}
+            actual = {n for n in archive.namelist()
+                      if n.startswith("skills/") and n.endswith(".md")}
             if actual != names or "plugin.json" not in archive.namelist():
                 raise ValueError("Choose an Artificer revision with the same standalone skills")
             files = {p.parent.name: archive.read(p.relative_to(ROOT).as_posix()) for p in paths}
@@ -156,7 +157,8 @@ def skill_inputs(args):
         info = {"condition": "archive", "skill_revision": ref, "skill_version": version}
     else:
         files = {p.parent.name: p.read_bytes() for p in paths}
-        info = {"condition": "candidate", "skill_version": read_json(ROOT / "plugin.json")["version"]}
+        version = read_json(ROOT / "plugin.json")["version"]
+        info = {"condition": "candidate", "skill_version": version}
     digest = hashlib.sha256()
     for name, content in files.items():
         digest.update(name.encode() + b"\0" + hashlib.sha256(content).digest())
@@ -206,8 +208,8 @@ def run_codex(request, model, *, skills=None, fixture=None, result=None, keep=No
                    LOCALAPPDATA=tmp, APPDATA=tmp,
                    CODEX_HOME=os.environ.get("CODEX_HOME", str(Path.home() / ".codex")))
         env[CHILD] = "1"
-        command = [executable, "exec", "--json", "--model", model, "--ephemeral", "--ignore-user-config",
-                   "--skip-git-repo-check", "--web-search", "disabled",
+        command = [executable, "exec", "--json", "--model", model, "--ephemeral",
+                   "--ignore-user-config", "--skip-git-repo-check", "--web-search", "disabled",
                    "--no-subagents", "--no-read-memories", "--strict-config",
                    "--enable", "host_skills_read",
                    "-c", "skills.bundled.enabled=false", "-c", "project_doc_max_bytes=0",
@@ -226,7 +228,7 @@ def run_codex(request, model, *, skills=None, fixture=None, result=None, keep=No
             command.extend(["--disable", feature])
         try:
             login = run_client([executable, "login", "status"], cwd=project, env=env,
-                                   capture_output=True, timeout=15, check=False)
+                               capture_output=True, timeout=15, check=False)
             if login.returncode or b"logged in using chatgpt" not in (
                     login.stdout + login.stderr).lower():
                 return "blocked", "Could not confirm an existing Codex ChatGPT login.", ""
@@ -329,6 +331,12 @@ def review(result):
         if regressions not in {"passed", "failed", "blocked", ""}:
             raise ValueError("Unknown regression outcome")
         result["regressions"] = regressions or None
+        if status == "passed":
+            if (regressions == "failed" or result["constraint_violations"]
+                    or result["unnecessary_edits"]):
+                result["status"] = "failed"
+            elif regressions == "blocked":
+                result["status"] = "blocked"
 
 
 def comparisons(results):
@@ -379,7 +387,8 @@ def main():
             parser.error("Writable reviews require an independently checked submission")
         cases = list(scenarios(ROOT, args.explicit, args.writable, args.baseline, args.reviews))
         if not args.target:
-            if args.codex is not None or args.record or args.explicit or args.baseline or args.archive is not None:
+            if (args.codex is not None or args.record or args.repeat or args.explicit
+                    or args.baseline or args.archive is not None):
                 parser.error("Select a scenario, skill or all")
             index = {case["scenario"]: case["skill"] for case in cases}
             if args.json:
@@ -424,7 +433,8 @@ def main():
                 result["mode"] = "archive"
             show = not args.json or args.record
             if show:
-                print(f"\n{case['scenario']} ({result['mode']})\n{case['request']}", file=sys.stderr)
+                print(f"\n{case['scenario']} ({result['mode']})\n{case['request']}",
+                      file=sys.stderr)
             if case["scenario"] in GIT_CASES:
                 if args.codex:
                     result.update(status="blocked", note="Git requires manual supervision")
@@ -453,7 +463,8 @@ def main():
                 selected.append({**case, "scenario": case["scenario"] + ".repeat",
                                  "pair": None, "fixture": fixture,
                                  "checks": ["Confirm that no further edits were needed."]})
-            elif args.repeat and results and "modified" in result:
+            elif (args.repeat and results and "modified" in result
+                  and result["deterministic"] in {"passed", "failed"}):
                 result["stable"] = not result["modified"]
             results.append(result)
             if not args.json:

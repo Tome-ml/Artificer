@@ -152,7 +152,8 @@ The parent compares every file with the original snapshot and checks edited file
 and formatting. Reports list changes outside the fixture contract and count added and removed
 lines, including line ending changes. With `--record`, judge unnecessary edits within allowed
 files against the request. Record constraint violations and regression outcomes separately.
-Leave unknown counts blank. Python probes run in a separate read-only Codex sandbox
+Leave unknown counts blank. A recorded violation, unnecessary edit or failed regression
+prevents a passing grade. Python probes run in a separate read-only Codex sandbox
 without networking.
 Review the meaning of test assertions and C++ boundary behavior yourself. Static declaration
 checks cannot establish compiler compatibility.

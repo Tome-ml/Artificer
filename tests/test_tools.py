@@ -564,7 +564,7 @@ class EvaluationChecks(unittest.TestCase):
 
     @patch.object(evaluate, "run_codex", side_effect=AssertionError("unexpected live run"))
     def test_invalid_input_and_nested_runs_stop_before_execution(self, _):
-        for args in (("missing",), ("all", "--codex", " "), ("--codex", "model")):
+        for args in (("missing",), ("all", "--codex", " "), ("--codex", "model"), ("--repeat",)):
             with self.assertRaises(SystemExit) as error:
                 self.cli(*args)
             self.assertEqual(error.exception.code, 2)
@@ -750,7 +750,8 @@ class EvaluationChecks(unittest.TestCase):
         args = ("engineering.records", "--writable", "--baseline", "--codex", "model")
         stream = self.events({"type": "turn.completed"})
         for outcome, expected in [(subprocess.CompletedProcess([], 0, stream, b""), 1),
-                                  (subprocess.CompletedProcess([], 0, stream, b"sandbox failed"), 2),
+                                  (subprocess.CompletedProcess([], 0, stream,
+                                                               b"sandbox failed"), 2),
                                   (subprocess.CompletedProcess([], 1, b"", b"unsupported"), 2),
                                   (subprocess.TimeoutExpired("codex", 180), 2),
                                   (subprocess.CompletedProcess([], 0, b"\xff", b""), 2)]:
@@ -868,6 +869,16 @@ class EvaluationChecks(unittest.TestCase):
         self.assertEqual(result["unnecessary_edits"], 1)
         self.assertEqual(result["constraint_violations"], 2)
         self.assertEqual(result["regressions"], "failed")
+
+    def test_contradictory_reviews_cannot_pass(self):
+        for counts, expected in ((["", "", ""], 0), (["1", "0", "passed"], 1),
+                                 (["0", "1", ""], 1), (["", "", "failed"], 1),
+                                 (["0", "0", "blocked"], 2)):
+            result = {"scenario": "comments.scores", "skill": "comments", "execution": "writable"}
+            with self.subTest(counts=counts), patch.object(
+                    evaluate, "ask", side_effect=["passed", "", "reviewed", *counts]):
+                evaluate.review(result)
+                self.assertEqual(evaluate.exit_code([result]), expected)
 
     def test_protected_fixture_and_independent_probe(self):
         case = next(item["fixture"] for item in evaluate.scenarios(SOURCE, False, True)
