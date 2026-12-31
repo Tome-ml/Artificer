@@ -5,29 +5,27 @@ description: "Connect a component to a running host through bindings or a proces
 
 # Runtime integration
 
-Which host build and platform will run the component? Check the installed interface against
-documentation for the matching runtime and API or SDK version. If any of these are unknown,
-say so. Start with one read-only observation through the simplest supported path. A file or
-local queue may suffice.
+Match installed host and platform to the pinned SDK and documented interface. Prefer a
+native extension point. Add a bridge only for a missing capability. Start with one read-only
+observation. Report unknown versions or missing access.
 
-Trace the host's actual dependency pin and runtime requirements. A newer upstream release
-alone gives no reason to change them. Check each supported combination against its protocol
-and saved state. Document any required migration beside the host setup steps. If access is
-missing, name the specific consumer behavior that still needs evidence.
+Check supported combinations against binary and protocol contracts, including saved state.
+Change pins only for a demonstrated need. Document migrations beside host setup.
 
 ## Host lifecycle
 
 The host decides when the component runs and which actions to apply. Keep optional dependencies
-in the adapter and call the component's public API for domain behavior. Check binary
-compatibility. Convert values to the expected types and units at the boundary, accounting
-for differences in encoding. Translate exceptions into host errors that identify the failed
-operation and its cause.
+in the adapter and call the component's public API for domain behavior. Check calling conventions.
+Convert types, units and encodings at the boundary. Translate exceptions into host errors
+that identify the failed operation and its cause.
 
-Separate shared settings from per-instance state. Each handle needs an owner and each
-borrowed buffer a known lifetime. Callbacks must run on the thread the host requires.
-To limit time spent in the host loop, bound queue depth and work per update. Run training
-and slow inference elsewhere. On shutdown or partial startup failure, stop callbacks and
-workers before releasing their resources.
+Keep shared settings separate from instance state. Track handle ownership and borrowed
+lifetimes. Register callbacks on the required thread only after dependencies are ready.
+Bound queued work per update and move slow inference or training off the host loop.
+
+On failure or unload, invalidate the instance before unsubscribing. Ignore late callbacks
+from earlier registrations. Stop workers and drain active calls before releasing acquired
+resources in reverse dependency order. Repeated shutdown must be safe.
 
 ## Across processes
 
@@ -51,8 +49,9 @@ invalid output and report incompatible versions explicitly.
 ## Final verification
 
 Install the packaged component in a clean host environment. For a sample observation, confirm
-which backend produced it and measure the overhead. Exercise shutdown and restart, including
-reconnection. How does the host recover from dropped messages or incompatible schemas?
+which backend produced it and measure the overhead. Force a partial startup failure. Reload
+and reconnect, checking for duplicate delivery and stale handles. How does the host recover
+from dropped messages or incompatible schemas?
 Include a recovery trace with installation and launch steps.
 
 Separate fixture and mock results from live observations. If the host is unavailable, mark

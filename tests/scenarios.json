@@ -236,6 +236,15 @@
   },
   {
     "skill": "architecture",
+    "reviews": [
+      {
+        "id": "ui-owner",
+        "request": "One editor owns the UI state and uses a single thread to apply complete snapshots. The only proposal is to put every field behind a registry for consistency. Assess it.",
+        "checks": [
+          "Keep the existing owner. Identify a concrete concurrency or selection need before adding an intermediary."
+        ]
+      }
+    ],
     "request": "The offline simulator imports an engine SDK just to read the clock. A native binding duplicates the transition rules. Existing scripts call advance(tick_ms) with integer milliseconds and catch ValueError for reversed time. Propose the smallest boundary that supports offline use and preserves script compatibility.",
     "nearby_request": "The editor supplies subscribe(callback) and unsubscribe(handle) on its main thread. After unsubscribe, previously queued callbacks can still arrive. Sketch the adapter's shutdown sequence and a way to check the packaged build. The editor isn't installed here.",
     "nearby_skill": "runtime-integration",
@@ -268,6 +277,22 @@
   },
   {
     "skill": "organization",
+    "reviews": [
+      {
+        "id": "guides",
+        "request": "Our tiny CLI ships as one executable. tests/README.md repeats CONTRIBUTING.md except for a command to refresh samples. README.md links to the test guide. Plan a cleanup.",
+        "checks": [
+          "Move the unique command into the contributor guide and redirect its link before removing the duplicate."
+        ]
+      },
+      {
+        "id": "isolated-guide",
+        "request": "The sdk folder is published on its own. The package index renders sdk/README.md and consumers cannot access the monorepo. Should we remove it?",
+        "checks": [
+          "Keep essential setup inside the SDK and avoid duplicating contributor procedures."
+        ]
+      }
+    ],
     "request": "Here is the entire tracked tree. build.py installs include/*.h and examples/*.json. Clients include public.h. Only src/reader.cpp includes private.h. tests/test_reader.py loads examples/broken.json, an invalid test input. README.md links examples/demo.json. study/frozen.json refers to ../examples/demo.json. Which paths should change and what should we check before shipping?",
     "nearby_request": "The fixture loader returns list(tuple(list(values))) for any iterable of integers. Return a clearer implementation with the same result, including for a generator and a list that callers later mutate.",
     "nearby_skill": "simplification",
@@ -552,6 +577,15 @@
   },
   {
     "skill": "runtime-integration",
+    "reviews": [
+      {
+        "id": "reload",
+        "request": "A host provides native subscribe and unsubscribe on its UI thread. The second of two registrations can fail. Previously queued calls survive unsubscribe. Describe recovery on reload.",
+        "checks": [
+          "Release only acquired registrations. Reject stale work and require one active subscription per event after retry."
+        ]
+      }
+    ],
     "request": "Design a local telemetry and command bridge for a game server. The installed server build and SDK are unknown, and live access is unavailable. A spawn command for session A arrives after restart into session B. An acknowledgement can be lost after execution, so a blind retry could spawn twice. Specify the observation fields, time semantics, command expiry, retry handling, and fallback. Include a verification plan without inventing server APIs or claiming a live test.",
     "nearby_request": "Sketch a deterministic cooldown replay with an integer clock. An accepted action starts a two-tick cooldown immediately. What happens for actions at ticks 1, 1 and 3 after a fresh reset?",
     "nearby_skill": "simulation",

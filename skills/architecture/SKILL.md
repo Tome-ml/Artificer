@@ -5,15 +5,13 @@ description: "Decide which module owns state or behavior and define how callers 
 
 # Architecture
 
-Trace a real request from entry point to result, including what happens on failure and who
-cleans up. Compare the public exports with the way downstream clients use them. Tests and
-build targets can reveal dependencies that callers take for granted, such as a particular
-source of configuration or a guarantee about how long a value stays valid.
+Follow a real caller through failure and cleanup. Check exports against consumers, tests
+and build targets for implicit guarantees such as borrowed lifetimes. If the owner can meet
+the need through the existing contract, leave the boundary intact.
 
-Extend the current module if its owner can meet the requirement through the existing contract.
-Split off a responsibility when it needs to vary independently. If an offline simulator imports
-an engine SDK just to read the clock, passing in the time may be enough. When several host
-operations need translation, put them in an adapter that depends on the public core.
+Split responsibilities that vary independently. Passing in time may remove an offline
+simulator's SDK dependency. Put translation for multiple host operations on the host side
+of the public core.
 
 ## Ownership and dependencies
 
@@ -22,7 +20,9 @@ operations callers need. Storage details belong inside the module.
 
 Trace configuration to its source and validate it on entry. Immutable settings can be shared.
 Mutable state needs one owner from initialization through teardown. Which threads may update
-it, and what survives reset or failure? Make the lifetime of borrowed data explicit.
+it, and what survives reset or failure? When can readers see a complete update?
+Check cancellation during initialization and callbacks that outlive their owner.
+Contain partial failure so a retry cannot publish the same state twice.
 
 Across languages, specify common inputs with units and defaults. Agree on ordering and error
 behavior. Native bindings manage handle lifetimes and translate values and exceptions. The host
@@ -35,10 +35,9 @@ external effects at the narrowest existing boundary.
 
 ## Explain the choice
 
-A new layer needs a current consumer. For a factory or registry, which caller must choose
-among implementations? Before introducing a framework such as an event bus or plugin system,
-explain why direct calls would fail. Apply the same test to a new package or service.
+Require a current consumer for a new layer. Which caller selects implementations at runtime?
+Prefer direct calls unless isolation or independent deployment justifies indirection.
 
-Show a caller using the proposed interface, including how it receives errors. If dependencies
-change, explain the impact on existing clients and any migration they need. Which checks can
-run in isolation and which require the host?
+Show an actual call and its failure path. Compare migration cost with leaving the contract
+intact. Account for clients upgrading at different times and how to roll back persisted
+changes. Identify checks that need a live host.

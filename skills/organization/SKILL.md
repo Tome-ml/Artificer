@@ -18,31 +18,25 @@ files a tool or reader expects there. Group source by the behavior it implements
 private headers out of the installed set. An optional integration belongs with its host
 assets and setup instructions.
 
-Keep fixtures with the tests that use them. Runnable examples should use the public API.
-Exclude contributor scripts and build tools from shipped code. Link from the introduction
-to the maintained document for each topic.
+Ship examples that use the public API. Keep fixtures with tests and contributor tools out
+of production packages.
 
-Keep setup for users in the README. Separate contributor instructions when development
-needs its own setup. Put agent rules in the project's instruction file and keep reporting
-procedures in the security policy. Extend an existing guide before adding a documentation
-tree. Give each procedure a single maintained home.
+For a small project prefer one root README with setup and usage. Consolidate duplicate
+procedures at their owner and repair links. Extend the contributor guide for development
+and the project instruction file for agent rules. Preserve security reporting procedures.
+Add a document only when the existing guide cannot serve its audience. Independent
+distributions or tool-required paths may need local instructions. A directory alone never
+justifies a guide. Avoid creating reports as a side effect of maintenance.
 
 The evaluation code belongs with its protocol and provenance. Distinguish tracked reports
 from raw data and keep disposable output and release archives outside maintained source.
 
 ## When a move helps
 
-A public path or a discovery rule can be reason enough to leave a file where it is. A skill
-installed as a unit may need a directory of its own. Avoid empty categories and directories
-created for symmetry.
-
-If consumers consistently look elsewhere, a move may help. If the name obscures the purpose,
-a rename may suffice. Either change to a published path requires an agreed migration.
-
-Combine fragments maintained and shipped together. Separate responsibilities when they have
-different consumers or release cycles. File length alone tells you little about either.
-Preserve independent references and experimental controls. Keep platform implementations
-separate where their differences matter.
+Leave discoverable files in place. A public path change needs an agreed migration. Avoid
+empty categories. Combine fragments maintained and shipped together when this helps
+navigation. Separate packages with different consumers or release cycles. Preserve platform
+differences and independent experimental controls.
 
 Before deleting a file, check how discovery and generated lists include it. Look for indirect
 use in packaging rules and external entry points. Flag uncertain ownership for review.
