@@ -123,7 +123,8 @@ def read_scenarios(root):
             for name in [*files, *edit, *remove]:
                 require(isinstance(name, str) and re.fullmatch(r"[\w-]+(?:/[\w-]+)*\.\w+", name)
                         and not PureWindowsPath(name).is_reserved(), f"{key}: unsafe path {name}")
-            require(set(remove) <= files.keys() and not set(remove).intersection(edit),
+            require((edit or not remove) and set(remove) <= files.keys()
+                    and not set(remove).intersection(edit),
                     f"{key}: invalid move")
             if "pair" in fixture:
                 pair = fixture["pair"]

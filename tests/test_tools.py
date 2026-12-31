@@ -908,6 +908,7 @@ class EvaluationChecks(unittest.TestCase):
             shutil.copytree(SOURCE / "skills", root / "skills")
             (root / "tests").mkdir()
             for change in ({"edit": ["../grade.py"]}, {"files": {"C:/x.py": ""}},
+                           {"edit": [], "remove": ["records.py"]},
                            {"pair": "lonely"}, {"checks": []}):
                 data = read_json(SOURCE / "tests/scenarios.json")
                 data[0]["writable"][0].update(change)

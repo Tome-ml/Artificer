@@ -142,11 +142,10 @@ Response runs are read-only. Each writable fixture uses a fresh project with pro
 Use a CLI with named permission profiles and direct patching (MXC on Windows). Shell tools
 and delegation stay disabled. Record missing capabilities as blocked.
 
-An empty `edit` list with no removals requires a byte-identical result. To check stability,
-add `--repeat` to one live writable cleanup, such as `comments.scores`. This explicitly
-authorizes a second model call on the actual first submission in a fresh project after
-successful file checks. Review the original result separately. Stability alone says nothing
-about its correctness.
+An empty `edit` list requires a byte-identical result. Only a move can specify removals.
+To check stability, add `--repeat` to one live writable cleanup such as `comments.scores`.
+This authorizes a second model call on the first submission in a fresh project after
+successful file checks. Review the original result separately for correctness.
 
 The parent compares every file with the original snapshot and checks edited files for prose
 and formatting. Reports list changes outside the fixture contract and count added and removed
