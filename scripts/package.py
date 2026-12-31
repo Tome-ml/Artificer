@@ -22,7 +22,7 @@ copy a `skills/<name>` folder to your project's `.agents/skills/` or to
 `$HOME/.agents/skills/` for all local projects. Check for existing copies first.
 For development, link `$HOME/.agents/skills/artificer` to the checkout's `skills`
 directory if your client discovers nested skills. Edits take effect through the link.
-The optional standards tools are available separately in the source checkout.
+The source checkout includes additional standards checks.
 
 Codex can select a skill automatically. To request one explicitly in the CLI, use
 `/skills` or name it with `$<name>`.
@@ -35,8 +35,15 @@ and behavior in the target assistant separately from file validation.
 If Codex can't find the skill, check the installed folder for `SKILL.md`.
 Make sure the skill is enabled and its name is unique, then restart Codex.
 
+## Check a commit
+
+With Python 3.10 or later, run
+`python scripts/commits.py subject "Reject duplicate feedback in restored snapshots"`.
+Use `commit HEAD` in a Git checkout to check an existing commit. Run `--help` for modes.
+The limit is 72 Unicode code points. Review the actual diff for meaning and scope.
+
 Package-source SHA-256: {digest}
-This digest covers `plugin.json`, `LICENSE`, `assets/icon.png` and the skill files.
+This digest covers `plugin.json`, `LICENSE`, `assets/icon.png`, `scripts/commits.py` and the skills.
 It excludes the generated guide and build tools.
 
 ## Skills

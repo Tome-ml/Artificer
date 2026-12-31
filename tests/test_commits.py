@@ -1,0 +1,94 @@
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/commits.py"
+
+
+class CommitChecks(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="commit fixture ")
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+                        PYTHONIOENCODING="utf-8", GIT_TERMINAL_PROMPT="0")
+
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self.root, env=self.env)
+
+    def init(self):
+        self.git("init", "-q", "--template=")
+        self.git("config", "--local", "user.name", "Test Author")
+        self.git("config", "--local", "user.email", "author@example.invalid")
+        self.git("config", "--local", "core.autocrlf", "false")
+        (self.root / "reader.py").write_bytes(b"original\n")
+        self.git("add", "--", "reader.py")
+        self.git("commit", "-qm", "Add the reader")
+
+    def cli(self, *args, status=0):
+        result = subprocess.run([sys.executable, SCRIPT, *args], cwd=self.root,
+                                env=self.env, capture_output=True)
+        self.assertEqual(result.returncode, status, result)
+        return result.stdout + result.stderr
+
+    def test_subject_boundary_and_technical_names(self):
+        for letter in ("a", "é", "𐐀"):
+            subject = "Use " + letter * 68
+            self.cli("subject", subject)
+            self.assertIn(b"73 characters", self.cli("subject", subject + letter, status=1))
+        for subject in ("Preserve loadState in v2.4.1", "Prepare release 0.4.0",
+                        "Read CI settings from .github/workflows/ci.yml"):
+            self.cli("subject", subject)
+
+    def test_subject_errors_and_review_boundary(self):
+        for subject in ("", "  ", " Fix it", "Fix it ", "Fix it.", "Fix it!",
+                        "feat(api)!: add search", "fix: update", "Add 🧪 coverage",
+                        "Use ✓", "#123", "Add tests\nExplain why"):
+            with self.subTest(subject=subject):
+                self.cli("subject", subject, status=1)
+        self.cli("subject", "Update docs")  # Specificity needs the staged diff
+
+    def test_message_file_and_generated_forms(self):
+        path = self.root / "commit message.txt"
+        for message in ("Keep records\n", "Keep records\r\n\r\nSigned-off-by: A <a@b.c>\r\n",
+                        "Keep records\n\nCo-authored-by: B <b@c.d>\n# template\n",
+                        'Revert "Add records"\n\nThis reverts commit abc.\n',
+                        "Merge branch 'next'\n\nConflicts resolved\n",
+                        "squash! Add records\n\nDetails", "fixup! Add records"):
+            path.write_bytes(message.encode())
+            self.cli("file", path)
+        for message in ("\nHidden", "Use records \r\n", "Add records\n\nOrdinary body",
+                        "fixup! " + "a" * 66, "Merge branch " + "a" * 60):
+            path.write_bytes(message.encode())
+            self.cli("file", path, status=1)
+        self.cli("file", "absent", status=2)
+
+    def test_history_preserves_mixed_changes(self):
+        self.init()
+        self.assertIn(b"0 commit", self.cli("range", "HEAD", "HEAD"))
+        self.git("commit", "--allow-empty", "-qm", "fix: bad history")
+        self.git("commit", "--allow-empty", "-qm", "Keep records")
+        path = self.root / "reader.py"
+        path.write_bytes(b"staged\n")
+        self.git("add", "--", "reader.py")
+        path.write_bytes(b"working\n")
+        before = self.git("diff", "--cached"), self.git("diff")
+        self.cli("commit", "HEAD")
+        self.cli("commit", "HEAD~1", status=1)
+        output = self.cli("range", "HEAD~2", "HEAD", status=1)
+        self.assertIn(b"2 commit", output)
+        self.assertIn(b"fix: bad history", output)
+        self.cli("range", "absent", "HEAD", status=2)
+        self.assertEqual(before, (self.git("diff", "--cached"), self.git("diff")))
+
+    def test_shallow_range_is_blocked(self):
+        self.init()
+        self.git("commit", "--allow-empty", "-qm", "Add records")
+        self.git("clone", "-q", "--depth=1", self.root.as_uri(), "clone")
+        self.root /= "clone"
+        self.cli("commit", "HEAD")
+        self.cli("range", "HEAD", "HEAD", status=2)

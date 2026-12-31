@@ -103,7 +103,8 @@ def check_links(path, boundary):
 
 
 def package_inputs(root):
-    paths = [root / name for name in ("plugin.json", "LICENSE", "assets/icon.png")]
+    paths = [root / name for name in ("plugin.json", "LICENSE", "assets/icon.png",
+                                      "scripts/commits.py")]
     paths.extend(sorted((root / "skills").glob("*/SKILL.md")))
     return sorted(paths, key=lambda path: path.relative_to(root).as_posix())
 

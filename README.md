@@ -123,6 +123,29 @@ maintained code conventions. Run checks only in final verification. Write concis
 technical prose and remove rhetorical triads while preserving necessary lists.
 ```
 
+## Check commits
+
+The checkout and ZIP include `scripts/commits.py`. Use Python 3.10+ with Git on PATH.
+From a repository root with the script at that path, run the applicable command.
+Replace `HEAD~2` with the last commit to exclude.
+
+```powershell
+python scripts/commits.py subject "Reject duplicate feedback in restored snapshots"
+python scripts/commits.py file "commit message.txt"
+python scripts/commits.py commit HEAD
+python scripts/commits.py range HEAD~2 HEAD
+```
+
+Use one imperative subject in sentence case. The limit is 72 Unicode code points before
+the line ending, including Git-generated subjects. Omit Conventional Commit prefixes and
+terminal punctuation. Keep required attribution trailers. Standard merge and revert
+messages can retain their bodies, as can autosquash messages. Other generated commits
+follow ordinary rules. Rewrite long subjects without truncating them.
+
+Exit 0 means the mechanical checks passed. Exit 1 reports violations. Exit 2 means input
+or history was unavailable or invalid. Review the diff for meaning and atomicity. For
+example, `Update docs` fits the limit but fails to identify the correction.
+
 ## Check and package
 
 The optional tools require the source checkout and a Python 3.10+ virtual environment.

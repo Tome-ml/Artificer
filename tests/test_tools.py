@@ -59,7 +59,7 @@ class PackageChecks(unittest.TestCase):
         self.root = Path(self.temp.name)
         for name in ("plugin.json", "LICENSE", "README.md", "AGENTS.md"):
             shutil.copyfile(SOURCE / name, self.root / name)
-        for name in ("skills", "assets", "tests", ".github"):
+        for name in ("skills", "assets", "tests", ".github", "scripts"):
             shutil.copytree(SOURCE / name, self.root / name,
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         if (SOURCE / "docs").is_dir():
@@ -385,11 +385,11 @@ class PackageChecks(unittest.TestCase):
         (self.root / ".env").write_text("PRIVATE=fixture", encoding="utf-8")
         (self.root / "local-settings.json").write_text("{}", encoding="utf-8")
         (self.root / "results.json").write_text("{}", encoding="utf-8")
-        shutil.copytree(SOURCE / "scripts", self.root / "scripts")
         first = package_bytes(self.root)
         self.assertEqual(first, package_bytes(self.root))
         with ZipFile(io.BytesIO(first)) as archive:
-            expected = {"plugin.json", "LICENSE", "README.md", "assets/icon.png"}
+            expected = {"plugin.json", "LICENSE", "README.md", "assets/icon.png",
+                        "scripts/commits.py"}
             expected.update(f"skills/{name}/SKILL.md" for name in EXPECTED_SKILLS)
             self.assertEqual(archive.namelist(), sorted(expected))
             self.assertIn(validate(self.root)[1].encode(), archive.read("README.md"))
@@ -420,6 +420,8 @@ class PackageChecks(unittest.TestCase):
             archive.extractall(unpacked)
         for document in unpacked.rglob("*.md"):
             check_links(document, document.parent if document.name == "SKILL.md" else unpacked)
+        subprocess.run([sys.executable, "-I", "scripts/commits.py", "subject",
+                        "Check the installed package"], cwd=unpacked, check=True)
 
 
 class EvaluationChecks(unittest.TestCase):
