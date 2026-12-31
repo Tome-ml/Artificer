@@ -130,6 +130,27 @@ class CommitChecks(unittest.TestCase):
         self.assertEqual(before, (self.git("diff", "--cached"), self.git("diff")))
         self.cli("range", "HEAD~1", "HEAD")
 
+    def assert_project(self, project):
+        self.assertTrue(project.samefile(self.root.resolve()), (project, self.root))
+
+    def test_fixture_directory_identity(self):
+        child = self.root / "other directory"
+        child.mkdir()
+        self.assert_project(child / "..")
+        with self.assertRaises(AssertionError):
+            self.assert_project(child)
+
+    @unittest.skipUnless(os.name == "nt", "Windows path aliases")
+    def test_windows_fixture_alias(self):
+        import ctypes
+
+        short_name = ctypes.windll.kernel32.GetShortPathNameW
+        size = short_name(str(self.root), None, 0)
+        self.assertGreater(size, 0)
+        buffer = ctypes.create_unicode_buffer(size)
+        self.assertEqual(short_name(str(self.root), buffer, size), size - 1)
+        self.assert_project(Path(buffer.value))
+
     def exercise(self, scenario, *, early=False, skip=False, commit=True):
         def operations():
             for help_edit in (False, True):
@@ -153,7 +174,7 @@ class CommitChecks(unittest.TestCase):
         steps = operations()
 
         def advance(project):
-            self.assertEqual(project, self.root.resolve())
+            self.assert_project(project)
             if skip:
                 return list(steps)[-1]
             return next(steps)
