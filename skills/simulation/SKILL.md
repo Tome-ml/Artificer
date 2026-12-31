@@ -5,8 +5,8 @@ description: "Build an offline simulation or event replay and check whether rese
 
 # Simulation
 
-The scenario should run without live host callbacks. Use the project's runner or a small
-fixture. A framework adapter needs a real consumer.
+Model only effects that could change the requested outcome. Use the project's runner or
+a small fixture independent of host callbacks. Document approximations that limit transfer.
 
 ## What changes on each step?
 
@@ -16,7 +16,8 @@ evaluator must stay out of the simulated observations.
 
 Define time units and event order within a tick, including how to handle late or repeated
 events. An event may become observable long after it occurred. Apply delayed feedback to the
-decision that produced it.
+decision that produced it. Break equal-time ties explicitly. Avoid relying on container
+iteration order. Check that changing the step size cannot silently reverse an event.
 
 State what a rejected action can change. Suppose a cooldown permits an action at or after
 the ready tick. An attempt just before that tick must leave it unchanged. Try twice at the
@@ -42,7 +43,9 @@ previous state.
 
 Compare runtimes on identical inputs and retain independent reference implementations.
 Discrete decisions and event order should agree exactly. Numerical tolerances depend on the
-model's precision and units. For stochastic claims, compare distributions across trials.
+model's precision and units. Check accumulated drift and nonfinite values on long runs.
+A small error that flips a discrete decision needs investigation. For stochastic claims,
+compare distributions across trials.
 
 Include the scenario version and settings with the replay command. Report expected and
 observed outcomes, noting unrun checks. If results differ, show the first divergence in a

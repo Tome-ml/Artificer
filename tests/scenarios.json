@@ -427,6 +427,15 @@
   },
   {
     "skill": "verification",
+    "reviews": [
+      {
+        "id": "stale",
+        "request": "Tests passed against yesterday’s wheel. The native decoder changed after that run. Only the Python mock ran today. Report the status and what to check after edits finish.",
+        "checks": [
+          "Keep the previous result scoped to its binary. Require a fresh installed native check with the affected input. Respect the execution restriction."
+        ]
+      }
+    ],
     "request": "The Python snapshot fix is complete. Add unittest coverage and check continuation against our archived v1 save on both backends. Wait until the tests are written before running anything. Only a host mock is installed and the native extension is missing. An existing assertion expects the first step after restoring the archive to be 8. Return the tests and report what you could verify.\n\n# state.py\nclass State:\n    tick = 0\n    def restore(self, save):\n        if save['version'] != 1 or save['tick'] < 0:\n            raise ValueError('bad save')\n        self.tick = save['tick']\n    def step(self):\n        self.tick += 1\n        return self.tick\n\n# archived v1 save\n{\"version\": 1, \"tick\": 7}",
     "nearby_request": "Does a test report covering v2 snapshots only on a Python mock justify compatibility with all published formats (v1 and v2, Python and native)? Review the claim without editing tests.",
     "nearby_skill": "audit",
@@ -689,6 +698,15 @@
   },
   {
     "skill": "simulation",
+    "reviews": [
+      {
+        "id": "resume",
+        "request": "A snapshot saves the RNG seed after 20 draws but no current state. Two pending callbacks share a timestamp. Replays agree until restore. What should we compare?",
+        "checks": [
+          "Save the stream position or state and pending order. Compare the next transitions with uninterrupted execution and locate the first divergence."
+        ]
+      }
+    ],
     "request": "Build and run a small Python cooldown fixture in a scratch directory. Use a tick clock. Accept an action when tick >= ready_at and set ready_at = tick + cooldown on acceptance. Rejected actions must not extend the cooldown. Start with ready_at = 0 and cooldown = 5. Report acceptance at each action tick in [0, 2, 5, 5, 10]. Reset before each replay. Run trial A twice with an unrelated trial B in between. Repeat with cooldown = 2 to check that an input change affects behavior. Version the event records and give actual commands and outputs. This is offline, with no live game access.",
     "nearby_request": "Plan a Python observer for a server that issues a new connection ID at every restart and accepts commands on the main thread only. A queued action can outlive its connection. No server build is available.",
     "nearby_skill": "runtime-integration",
