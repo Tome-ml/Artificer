@@ -2,6 +2,8 @@
 
 import argparse
 import re
+import shlex
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -78,6 +80,48 @@ def history(head, base=None):
     return git("rev-list", "--reverse", f"{start}..{tip}").splitlines()
 
 
+def hook(install):
+    if git("rev-parse", "--is-inside-work-tree").strip() != "true":
+        raise ValueError("Run from inside the target Git working tree")
+    config = subprocess.run(["git", "config", "--get", "core.hooksPath"], capture_output=True)
+    if config.returncode != 1:
+        raise ValueError("Inspect core.hooksPath. Add the file check to the existing hook manually.")
+    directory = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir").rstrip("\n"))
+    hooks = directory / "hooks"
+    path = hooks / "commit-msg"
+    if install:
+        hooks.mkdir(exist_ok=True)
+    if hooks.is_symlink() or (getattr(hooks.lstat(), "st_file_attributes", 0)
+                              & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+        raise ValueError(f"Inspect linked hooks directory {hooks}. No changes made.")
+
+    python = shlex.quote(Path(sys.executable).as_posix())
+    script = shlex.quote(Path(__file__).resolve().as_posix())
+    content = (f'#!/bin/sh\nexec {python} -I {script} file "$1"\n').encode()
+    if path.is_symlink() or path.exists():
+        if path.is_symlink() or not path.is_file() or path.read_bytes() != content:
+            raise ValueError(f"Preserved {path}. Inspect it and compose checks manually.")
+        if install:
+            if not path.stat().st_mode & stat.S_IXUSR and sys.platform != "win32":
+                raise ValueError(f"Restore execute permission on {path}")
+            print(f"Already installed at {path}")
+        else:
+            path.unlink()
+            print(f"Removed {path}")
+        return
+    if not install:
+        raise ValueError(f"No hook at {path}")
+    stream = path.open("xb")
+    try:
+        with stream:
+            stream.write(content)
+        path.chmod(0o755)
+    except OSError:
+        path.unlink()
+        raise
+    print(f"Installed {path}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
@@ -87,8 +131,13 @@ def main():
     span = modes.add_parser("range", help="Check commits reachable from HEAD excluding BASE")
     span.add_argument("base")
     span.add_argument("head")
+    modes.add_parser("install", help="Install a repository-local commit-msg hook")
+    modes.add_parser("remove", help="Remove the matching hook from this repository")
     args = parser.parse_args()
     try:
+        if args.mode in {"install", "remove"}:
+            hook(args.mode == "install")
+            return 0
         if args.mode == "subject":
             return int(not check(args.text, "subject", proposed=True))
         if args.mode == "file":

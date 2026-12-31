@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/commits.py"
 
@@ -92,3 +93,50 @@ class CommitChecks(unittest.TestCase):
         self.root /= "clone"
         self.cli("commit", "HEAD")
         self.cli("range", "HEAD", "HEAD", status=2)
+
+    def test_hook_from_a_shared_path_with_spaces(self):
+        self.init()
+        script = self.root / "one copy's path" / SCRIPT.name
+        script.parent.mkdir()
+        script.write_bytes(SCRIPT.read_bytes())
+        original = self.git("config", "--local", "--list")
+        with patch(f"{__name__}.SCRIPT", script):
+            self.cli("install")
+            self.assertIn(b"Already installed", self.cli("install"))
+            path = self.root / "reader.py"
+            path.write_bytes(b"mine\n")
+            self.git("add", "--", "reader.py")
+            path.write_bytes(b"mine and yours\n")
+            before = self.git("diff", "--cached"), self.git("diff")
+            bad = subprocess.run(["git", "commit", "-m", "X" * 73], cwd=self.root,
+                                 capture_output=True, env=self.env)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn(b"73 characters", bad.stderr)
+            self.assertEqual(before, (self.git("diff", "--cached"), self.git("diff")))
+            self.git("commit", "-qm", "Keep the first edit")
+            self.assertEqual(self.git("diff"), before[1])
+            self.cli("remove")
+        self.assertFalse((self.root / ".git/hooks/commit-msg").exists())
+        self.assertEqual(original, self.git("config", "--local", "--list"))
+
+    def test_hook_conflicts_are_preserved(self):
+        self.init()
+        self.git("config", "--local", "core.hooksPath", "shared hooks")
+        self.assertIn(b"core.hooksPath", self.cli("install", status=2))
+        self.assertEqual(self.git("config", "core.hooksPath").strip(), b"shared hooks")
+        self.git("config", "--local", "--unset", "core.hooksPath")
+        path = self.root / ".git/hooks/commit-msg"
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(b"existing hook")
+        for mode in ("install", "remove"):
+            self.cli(mode, status=2)
+            self.assertEqual(path.read_bytes(), b"existing hook")
+
+    def test_failed_install_leaves_no_partial_hook(self):
+        self.init()
+        hooks = self.root / ".git/hooks"
+        if hooks.is_dir():
+            hooks.rmdir()
+        hooks.write_bytes(b"occupied")
+        self.cli("install", status=2)
+        self.assertEqual(hooks.read_bytes(), b"occupied")

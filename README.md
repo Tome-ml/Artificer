@@ -146,6 +146,39 @@ Exit 0 means the mechanical checks passed. Exit 1 reports violations. Exit 2 mea
 or history was unavailable or invalid. Review the diff for meaning and atomicity. For
 example, `Update docs` fits the limit but fails to identify the correction.
 
+### Optional local hook
+
+Use a trusted, stable checkout or extracted ZIP. From its root, choose one target checkout.
+Replace the example path. For Semblance and Human Factor, repeat the target step in each
+repository. No dependency or version change is needed.
+
+\`\`\`powershell
+$validator = (Resolve-Path -LiteralPath 'scripts/commits.py').Path
+Set-Location -LiteralPath 'C:\path\to\Human Factor'
+python $validator install
+if ($LASTEXITCODE -eq 0) { git hook run commit-msg -- .git/COMMIT_EDITMSG }
+\`\`\`
+
+\`\`\`sh
+validator="$PWD/scripts/commits.py"
+cd "/path/to/Semblance" || exit
+python3 "$validator" install && git hook run commit-msg -- .git/COMMIT_EDITMSG
+\`\`\`
+
+For the hook check, substitute an existing UTF-8 message file if there is no previous
+commit message. With Git 2.36+ a valid message exits 0. A 73-character subject should
+exit 1. The hook checks metadata only. It uses the selected interpreter and script by
+absolute path. Linked worktrees share the installation. CI needs a separate check.
+
+Remove with `python $validator remove` or `python3 "$validator" remove` from the target.
+Use the original interpreter and script path. Before moving either, remove the hook and
+reinstall afterwards. An in-place update uses the new script on the next commit.
+If a path disappears, restore it or inspect the wrapper before removing it manually.
+
+Installation preserves existing hooks and refuses configured `core.hooksPath` locations.
+For an existing hook, have its owner invoke the trusted validator with `file "$1"` after
+the other successful checks and propagate failure. Removal only deletes an exact match.
+
 ## Check and package
 
 The optional tools require the source checkout and a Python 3.10+ virtual environment.

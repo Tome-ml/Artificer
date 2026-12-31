@@ -42,6 +42,11 @@ With Python 3.10 or later, run
 Use `commit HEAD` in a Git checkout to check an existing commit. Run `--help` for modes.
 The limit is 72 Unicode code points. Review the actual diff for meaning and scope.
 
+For an optional local hook, run the script by absolute path from the target checkout
+with `install`. Keep the script and Python in place. Use the same command with `remove`
+before relocating or replacing the installation. Existing hooks and custom hook paths
+require manual integration. Installing skills alone enables no enforcement.
+
 Package-source SHA-256: {digest}
 This digest covers `plugin.json`, `LICENSE`, `assets/icon.png`, `scripts/commits.py` and the skills.
 It excludes the generated guide and build tools.
