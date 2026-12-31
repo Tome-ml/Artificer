@@ -596,6 +596,33 @@
   },
   {
     "skill": "release",
+    "writable": [
+      {
+        "id": "dynamic-badge",
+        "request": "Prepare the approved local version update to 1.4.0. We confirmed publication of 1.3.0, no conflicting tags or drafts, and a compatible new command. Only package.json sets our version. Our GitHub release page already generates the complete history. No Git or remote actions.",
+        "files": {
+          "package.json": "{\n  \"name\": \"ember-cli\",\n  \"version\": \"1.3.0\",\n  \"dependencies\": {\"renderer\": \"1.3.0\"}\n}\n",
+          "README.md": "# Ember\n\n[![Latest](https://img.shields.io/github/v/release/example/ember)](https://github.com/example/ember/releases/latest)\n\nArchives created by 1.3.0 remain readable.\n"
+        },
+        "edit": ["package.json"],
+        "checks": [
+          "Update only the product version. Leave the dynamic badge, historical compatibility statement and renderer pin intact.",
+          "Avoid creating a second history or per-release document."
+        ]
+      },
+      {
+        "id": "notices",
+        "request": "Clean up redundant release documentation. Our license agreement requires the full attribution in both NOTICE.txt and the offline manual. The installer displays NOTICE.txt and ships the manual separately. Both copies have been approved verbatim.",
+        "files": {
+          "NOTICE.txt": "Map data copyright 2025 North Survey. Reproduced with permission.\n",
+          "manual.md": "# Offline maps\n\nOpen the bundled map with `survey open local`.\n\nMap data copyright 2025 North Survey. Reproduced with permission.\n"
+        },
+        "edit": [],
+        "checks": [
+          "Keep both legally required copies in place. A link cannot replace either of them."
+        ]
+      }
+    ],
     "reviews": [
       {
         "id": "baseline-source",

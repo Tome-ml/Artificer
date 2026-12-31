@@ -20,7 +20,8 @@ from version import unique_object
 
 GIT_CASES = {"engineering.incremental", "engineering.standing", "engineering.uncommitted"}
 STATIC_CASES = {"limit", "ticks", "delays", "scores", "priorities", "archive", "bridge",
-                "setup", "standalone-guide", "operator-rewrite", "color-option", "provenance"}
+                "setup", "standalone-guide", "operator-rewrite", "color-option", "provenance",
+                "dynamic-badge"}
 
 
 def observe_commits(project, scenario, advance):
@@ -228,6 +229,10 @@ def inspect_edits(case, after):
                   "transform": "drop-warmup-v2"}
         if json.loads(text, object_pairs_hook=unique_object) != record:
             return "Dataset provenance differs from the frozen study"
+    elif key == "dynamic-badge":
+        expected = case["files"][first].replace('"version": "1.3.0"', '"version": "1.4.0"')
+        if text != expected:
+            return "Expected only the product version to change"
     elif key in {"scores", "priorities"}:
         if ast.dump(ast.parse(text)) != ast.dump(ast.parse(case["files"][first])):
             return "Executable code or API documentation changed"

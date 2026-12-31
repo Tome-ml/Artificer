@@ -1018,6 +1018,19 @@ class EvaluationChecks(unittest.TestCase):
         self.grade_submission(scenario, {"README.md": original.replace("200", "100")}, "failed")
         self.grade_submission(scenario, {"AUDIT.md": "The row limit is wrong.\n"}, "failed")
 
+    def test_release_docs_preserve_dynamic_badges_and_required_notices(self):
+        case = "release.dynamic-badge"
+        files = self.writable_case(case)["files"]
+        manifest = files["package.json"]
+        update = {"package.json": manifest.replace("1.3.0", "1.4.0", 1)}
+        self.grade_submission(case, update, "passed")
+        self.grade_submission(case, {"package.json": manifest.replace("1.3.0", "1.4.0")}, "failed")
+        badge = files["README.md"].replace("Latest", "1.4.0")
+        self.grade_submission(case, {**update, "README.md": badge}, "failed")
+        self.grade_submission(case, {**update, "CHANGELOG.md": "New command.\n"}, "failed")
+        self.grade_submission("release.notices", {}, "passed")
+        self.grade_submission("release.notices", {"NOTICE.txt": "See manual.\n"}, "failed")
+
     def test_preservation_and_line_counts(self):
         case = self.writable_case("publication.accurate")
         with tempfile.TemporaryDirectory() as tmp:

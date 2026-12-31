@@ -76,17 +76,19 @@ product badges. Preserve dependency pins and minimum supported versions. Leave h
 examples and test data alone. Keep authorized version preparation in a separate commit.
 Repeating it should produce no diff.
 
-Check a dynamic badge's image URL and link offline. A pending version can be ahead of
-the displayed release. For Tome.ml prefer the Shields GitHub release badge for the
-repository, linked to its latest stable release. Use the version label and monochrome
+Check a dynamic badge's image URL and link offline. Leave a working badge untouched
+during a version update. It can show the last publication until the new version ships.
+For Tome.ml prefer the repository's Shields GitHub release badge linked to its
+latest stable release. Use the version label and monochrome
 flat-square style. Verify the CI workflow and branch. Respect other projects' conventions.
 
 ## Prepare notes
 
-Use the project's release channel. Maintain a tracked changelog where required. Avoid
-adding one when published history already serves readers. For Git-based notes, verify
-ancestry and include all changes since the last stable publication through the tested
-revision, even across failed attempts. Resolve gaps in history before generating notes.
+Use the project's release channel. Maintain required changelogs and legal notices.
+When published history serves readers, avoid copying it into guides or adding separate
+release files. For Git-based notes, verify ancestry and include all changes since the
+last stable publication through the tested revision, even across failed attempts.
+Resolve gaps in history before generating notes.
 
 For Tome.ml follow Semblance's first-parent order. Use specific imperative subjects
 or merged pull request titles. Preserve identifiers. Group bullets under Added, Changed,
