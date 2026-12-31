@@ -8,7 +8,7 @@ import subprocess
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from validate import ROOT
+ROOT = Path(__file__).resolve().parents[1]
 
 EXCLUDED = {
     ".git", ".hg", ".svn", ".cache", ".mypy_cache", ".pytest_cache", ".ruff_cache",

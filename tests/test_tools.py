@@ -80,6 +80,18 @@ class PackageChecks(unittest.TestCase):
         self.assertCountEqual((skill.name for skill in skills), EXPECTED_SKILLS)
         self.assertEqual(len(digest), 64)
 
+    def test_only_the_root_readme_is_maintained(self):
+        output = self.root / "dist"
+        output.mkdir()
+        (output / "README.md").write_bytes(b"Packaged guide\n")
+        validate(self.root)
+        for name in ("tests/README.md", "tests/readme.MD", "README.rst"):
+            path = self.root / name
+            path.write_bytes(b"Duplicate guide\n")
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "only README"):
+                validate(self.root)
+            path.unlink()
+
     def test_each_skill_installs_alone(self):
         for name in sorted(EXPECTED_SKILLS):
             with self.subTest(skill=name), tempfile.TemporaryDirectory() as project:

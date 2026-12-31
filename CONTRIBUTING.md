@@ -69,8 +69,8 @@ python -m unittest discover -s tests -v
 python scripts/package.py
 ```
 
-Validation checks README skill references and the workflow badge. It compares simple
-Python command examples with literal argparse declarations. Review argument combinations
+Validation checks the sole root README for skill references and the workflow badge.
+It compares simple Python command examples with literal argparse declarations. Review combinations
 and run the examples separately. Standards checks include prose and local Markdown links,
 including common heading anchors and HTML images. External URLs need a separate check.
 The checker also flags whitespace errors and ambiguous paths. Git supplies tracked and
@@ -93,11 +93,76 @@ Use trusted executables on PATH with the project's pinned versions. See `--help`
 Run Clippy, clang-tidy and PSScriptAnalyzer through the project's own trusted workflow.
 The checker reports these as unsupported because they can require build or script execution.
 
-Use the [evaluation guide](tests/README.md) for separate live runs and fixture comparisons.
 Validation reports a digest of the package inputs. The checksum beside
 `dist/artificer-<version>.zip` covers the full archive including the generated guide.
 Keep distributed text in LF form so Git checkout settings cannot change the digest.
 When changing the package allowlist, review `.gitattributes` as well.
+
+## Evaluate agent behavior
+
+[Scenarios](tests/scenarios.json) pair each skill with a neighboring task. Keep requests
+self-contained and checks private. Preview cases without starting a model.
+
+```powershell
+python scripts/evaluate.py
+python scripts/evaluate.py engineering
+python scripts/evaluate.py engineering.nearby --explicit
+python scripts/evaluate.py all --json
+python scripts/evaluate.py --writable
+python scripts/evaluate.py --writable validation
+python scripts/evaluate.py --reviews engineering.index
+```
+
+For manual review, add `--record`. Send only the request to a fresh session in a disposable
+project. Record the model and environment differences in the review note. Decision cases
+(`--reviews`) assess responses. To observe commits use an isolated Git repository with local
+author settings and no remotes. Compare history and both diffs with the initial state.
+The commit tests exercise Git in temporary checkouts without observing an agent.
+
+### Live runs
+
+Only `--codex` starts the [Codex CLI](https://developers.openai.com/codex/cli/reference).
+Each case sends the prompt and skill context to OpenAI using your ChatGPT allowance.
+With explicit approval, set `$model` to the authorized model ID and try one case first.
+
+```powershell
+python scripts/evaluate.py publication.positive --codex $model --record
+python scripts/evaluate.py --writable engineering.records --codex $model --explicit --json
+python scripts/evaluate.py --writable validation --codex $model --record --json
+```
+
+Response runs are read-only. Each writable fixture uses a fresh project with protected skills.
+Use a CLI with named permission profiles and direct patching (MXC on Windows). Shell tools
+and delegation stay disabled. Record missing capabilities as blocked.
+
+The parent compares every file with the original snapshot and checks edited files for prose
+and formatting. Python probes require a separate read-only Codex sandbox without networking.
+Review the meaning of test assertions and C++ boundary behavior yourself. Static declaration
+checks cannot establish compiler compatibility.
+
+Temporary projects are removed even on failure. Use `--keep` with a new directory outside the
+checkout to retain fixture files. Treat submissions as untrusted code. With `--json`, stdout
+contains the report. Keep stderr private and sanitize review notes.
+
+### Compare independent sessions
+
+Compare the writable pairs `validation` (Python), `native` (C++), `annotations` and
+`introductions`. Check validation before mutation and the C++ predicates. Compare public
+error behavior and the explanations retained in each project's terminology.
+
+Hold the model and settings fixed. The default offers skills implicitly. Use `--explicit`
+to name the expected skill or `--baseline` to omit project skills. The evaluator filters
+user skills by path for this process and disables project instructions. Baseline runs hide
+the catalog. Check actual discovery and record the CLI version since managed settings can
+affect context. A single comparison is exploratory.
+
+Inspect each check before marking success. A response describing a missing edit fails.
+Record selection only from observed invocations or reads. Leave it unobserved for self-reports.
+Test order also needs event evidence.
+
+Listing or fully reviewed success exits 0. Failure exits 1, blocked execution or invalid input
+exits 2 and incomplete assessment (including pair review) exits 3. Distinguish skipped cases
+from unverified work. CI makes no model calls.
 
 ## Releases
 

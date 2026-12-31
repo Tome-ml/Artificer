@@ -177,7 +177,8 @@ Keep publication permissions out of this job. See [range handling](CONTRIBUTING.
 ## Check and package
 
 Follow the [contributor guide](CONTRIBUTING.md#check-and-package) for checkout checks
-and reproducible builds. The [evaluation guide](tests/README.md) covers live sessions.
+and reproducible builds. See [agent evaluation](CONTRIBUTING.md#evaluate-agent-behavior)
+for live sessions.
 A push to `main` can publish a release. See [release preparation](CONTRIBUTING.md#releases).
 
 [Agent instructions](AGENTS.md) · [Tome.ml](https://tome.ml)

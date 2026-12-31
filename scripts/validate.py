@@ -9,10 +9,10 @@ from urllib.parse import urlsplit
 
 from PIL import Image
 
+from checks import ROOT, files
 from documentation import check_guide, check_links, invalid_links
 from version import NUMBER, unique_object
 
-ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 NAME = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 
@@ -230,8 +230,13 @@ def validate(root):
         skill_metadata(path)
         check_links(path, path.parent)
     read_scenarios(root)
+    for path, _ in files(root):
+        if path.name.casefold() in {"readme", "readme.md", "readme.markdown", "readme.rst",
+                                    "readme.txt"}:
+            require(path.relative_to(root).as_posix() == "README.md",
+                    f"{path}: keep Artificer's only README at the root")
     docs = [root / "README.md", root / "AGENTS.md", root / "CONTRIBUTING.md",
-            root / "tests/README.md", *sorted((root / "docs").rglob("*.md"))]
+            *sorted((root / "docs").rglob("*.md"))]
     skills = {path.parent.name for path in skill_paths}
     for path in docs:
         check_links(path, root)

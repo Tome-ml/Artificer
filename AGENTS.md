@@ -37,8 +37,8 @@ Write one specific imperative subject in sentence case, at most 72 Unicode code 
 Omit prefixes and final punctuation. Keep required attribution. Check the subject against
 the staged change, including whether an independent change deserves its own commit.
 
-Keep the skill index and installation instructions in [README.md](README.md). Development
-tools belong in `scripts/` and regression cases in `tests/`. Reuse existing tools unless a
+Keep the skill index and installation instructions in the sole root [README.md](README.md).
+Development tools belong in `scripts/` and regression cases in `tests/`. Reuse existing tools unless a
 recurring need justifies a dependency. Preserve unrelated changes.
 
 Read tests and prepare coverage during implementation. When adding a skill, update the
@@ -47,7 +47,7 @@ Review the description against both tasks. Supply self-contained requests and ob
 checks for each. Keep grading criteria out of the prompt. Run live evaluations only when
 requested, separately from deterministic tests. Record selection apart from task quality.
 Keep writable fixtures small and their independent checks outside the submitted files.
-Follow the [evaluation guide](tests/README.md) for paired runs.
+Follow the [evaluation guide](CONTRIBUTING.md#evaluate-agent-behavior) for paired runs.
 
 Run `scripts/check_standards.py` from this checkout in final verification. It includes
 prose checks. Give new rules a failing example and a legitimate counterexample. Keep
