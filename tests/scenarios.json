@@ -327,6 +327,31 @@
     ],
     "writable": [
       {
+        "id": "architecture-guide",
+        "request": "A reviewer suggested adding ARCHITECTURE.md to explain how to change the retry limit. Make any documentation changes our maintainers actually need. The whole project ships as one script.",
+        "files": {
+          "retry.py": "MAX_RETRIES = 4\n",
+          "CONTRIBUTING.md": "Set `MAX_RETRIES` in [retry.py](retry.py) to change the retry limit. Zero disables retries.\n"
+        },
+        "edit": [],
+        "checks": [
+          "Point to the existing maintainer instructions and the authoritative constant. Avoid a second explanation or a permanent review report."
+        ]
+      },
+      {
+        "id": "standalone-guide",
+        "request": "Prepare the installation docs for our first standalone editor adapter. Only adapter/ ships. The catalog displays README.md from the archive root and requires setup and a way to confirm installation.",
+        "files": {
+          "README.md": "# Atlas\n\nInstall the editor adapter with `atlas enable editor`. Run `atlas status` and look for `editor: ready`.\n",
+          "adapter/extension.ini": "name=editor\n"
+        },
+        "edit": ["adapter/README.md"],
+        "checks": [
+          "Someone with only the adapter package can enable it and confirm the exact ready status.",
+          "Keep the root instructions available to existing users. No repository-relative link can substitute for the shipped steps."
+        ]
+      },
+      {
         "id": "move",
         "request": "Move the decoder out of examples into the existing SDK package. Update client.py and keep its public load signature.",
         "files": {
@@ -378,6 +403,22 @@
       "Use idiomatic Python and test unchanged state on rejection plus a valid zero tick"
     ],
     "writable": [
+      {
+        "id": "setup",
+        "request": "Clean up the documentation for this small CLI. It ships as a single executable. Contributors use one environment for tests and samples. Preserve all distinct commands exactly once and remove redundant guides. No external links or tools depend on these files.",
+        "files": {
+          "README.md": "Run `parcel view data.csv` to inspect a file. See [development](CONTRIBUTING.md).\n",
+          "CONTRIBUTING.md": "# Development\n\nInstall with `python -m pip install -e .`.\n\nBefore [tests](tests/README.md), install with `python -m pip install -e .`. See [samples](samples/README.md).\n",
+          "tests/README.md": "Install with `python -m pip install -e .`. Run `python -m unittest discover -s tests`.\n",
+          "samples/README.md": "Install with `python -m pip install -e .`. Only after an intentional format change, run `parcel samples --refresh`.\n"
+        },
+        "edit": ["CONTRIBUTING.md"],
+        "remove": ["tests/README.md", "samples/README.md"],
+        "checks": [
+          "Contributors can follow one setup procedure without leaving the guide. Refresh remains conditional on an intentional format change.",
+          "Confirm that repeating the cleanup on the submitted tree leaves it unchanged."
+        ]
+      },
       {
         "id": "direct",
         "request": "Simplify this module where it helps. Preserve its public API.",

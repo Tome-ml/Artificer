@@ -130,10 +130,12 @@ To retain files, use `--keep` with a new directory outside the checkout. Treat s
 as untrusted. With `--json`, share only sanitized stdout and keep stderr private.
 
 The evaluator compares every file with its original bytes, including line endings.
-An empty `edit` list permits no changes. Only moves allow removals. Review reported
-line counts and unexpected paths alongside prose and formatting checks. Python probes
-run in a separate read-only sandbox without networking. Inspect assertions and C++
-boundary behavior manually. Static checks cannot establish compiler compatibility.
+An empty `edit` list permits no changes. Only paths in `remove` may disappear.
+Review unexpected paths and new document counts. In `simplification.setup`, check
+lost commands and the conditions for running them. Line counts alone say little about
+whether an edit was necessary. Python probes run in a separate read-only sandbox
+without networking. Inspect assertions and C++ boundary behavior manually.
+Static checks cannot establish compiler compatibility.
 
 With `--record`, grade unnecessary edits within allowed files separately from constraint
 violations and regressions. Any of these prevents a pass. Leave unknown counts blank.

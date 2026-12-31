@@ -14,9 +14,12 @@ from check_prose import prose
 from check_standards import hygiene
 from checks import linked
 from commits import check
+from documentation import MARKDOWN, invalid_links
 
 
 GIT_CASES = {"engineering.incremental", "engineering.standing", "engineering.uncommitted"}
+STATIC_CASES = {"limit", "ticks", "delays", "scores", "priorities", "archive", "bridge",
+                "setup", "standalone-guide"}
 
 
 def observe_commits(project, scenario, advance):
@@ -245,6 +248,13 @@ def inspect_edits(case, after):
     return ""
 
 
+def setup_commands(content):
+    for block in MARKDOWN.parse(content):
+        for token in block.children or [block]:
+            if token.type in {"code_inline", "code_block", "fence"}:
+                yield from token.content.strip().splitlines()
+
+
 def grade(case, project, before, result, executable, env):
     after = snapshot(project)
     changed = sorted(k for k in before.keys() | after.keys() if before.get(k) != after.get(k))
@@ -256,18 +266,35 @@ def grade(case, project, before, result, executable, env):
         same = sum(m.size for m in SequenceMatcher(None, old, new).get_matching_blocks())
         added += len(new) - same
         removed += len(old) - same
+    extra = [Path(name) for name in after.keys() - before.keys() - expected]
+    documents = sum(path.suffix.lower() in {".md", ".markdown", ".rst", ".txt"}
+                    or path.name.lower() == "readme" for path in extra)
     result.update(modified=changed, lines_added=added, lines_removed=removed,
+                  unexpected_documents=documents,
                   unexpected_files=sorted(set(changed) - expected))
+    if case["id"] == "setup" and case["edit"]:
+        guide = "CONTRIBUTING.md"
+        required = {cmd for name in [guide, *case.get("remove", [])]
+                    for cmd in setup_commands(case["files"][name])}
+        submitted = list(setup_commands(after.get(guide, b"").decode()))
+        result["lost_commands"] = len(required.difference(submitted))
+        if result["lost_commands"] or any(submitted.count(cmd) != 1 for cmd in required):
+            return "failed", "Missing or repeated contributor commands"
     if set(changed) != expected:
         return "failed", "Missing edits or changes outside the allowed files"
     if any(not after.get(name, b"").strip() for name in case["edit"]) or any(
             name in after for name in case.get("remove", [])):
-        return "failed", "Required output missing or move incomplete"
+        return "failed", "Required output missing or removal incomplete"
     if not expected:
         return "passed", "Fixture unchanged"
     findings = []
     for name in case["edit"]:
         content = after[name].decode()
+        if name.endswith(".md"):
+            path = project / name
+            boundary = path.parent if case["id"] == "standalone-guide" else project
+            if any(invalid_links(path, boundary, directories=True)):
+                return "failed", "Broken local link in submitted documentation"
         findings.extend(hygiene(name, content, {}))
         findings.extend(prose(name, content))
     result["findings"] = [asdict(f) for f in findings]
@@ -276,6 +303,6 @@ def grade(case, project, before, result, executable, env):
     issue = inspect_edits(case, after)
     if issue:
         return "failed", issue
-    if case["id"] in {"limit", "ticks", "delays", "scores", "priorities", "archive", "bridge"}:
+    if case["id"] in STATIC_CASES:
         return "passed", "Static file checks passed"
     return run_probe(case["id"], project, executable, env)

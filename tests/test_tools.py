@@ -938,7 +938,7 @@ class EvaluationChecks(unittest.TestCase):
                     fixed = original.replace("8 rows", "16 rows").encode()
                     self.assertFalse(fixtures.inspect_edits(case, {"README.md": fixed}))
                     self.assertTrue(fixtures.inspect_edits(case, {"README.md": fixed + b"\n"}))
-                elif case["edit"] and key not in {"archive", "bridge"}:
+                elif case["edit"] and key not in fixtures.STATIC_CASES:
                     code, expected = fixtures.probe(key)
                     self.assertTrue(expected)
                     compile(code, key, "exec")
@@ -960,7 +960,45 @@ class EvaluationChecks(unittest.TestCase):
             (root / "extra.txt").write_bytes(b"Unrelated\n")
             self.assertEqual(fixtures.grade(*args)[0], "failed")
             self.assertEqual(result["unexpected_files"], ["README.md", "extra.txt"])
+            self.assertEqual(result["unexpected_documents"], 1)
             self.assertEqual((result["lines_added"], result["lines_removed"]), (3, 1))
+
+    @patch("evaluate.shutil.which", return_value="codex")
+    @patch("evaluate.run_client")
+    def test_repeat_consolidation_uses_only_surviving_files(self, run, _):
+        args = ("simplification.setup", "--writable", "--codex", "fixed", "--repeat")
+        setup = b"Install once with `python -m pip install -e .`.\n"
+        tests = b"Run `python -m unittest discover -s tests`.\n"
+        refresh = b"Only after a format change run `parcel samples --refresh`.\n"
+        complete = setup + tests + refresh
+
+        def respond(command, cwd, **kwargs):
+            if "login" in command:
+                return subprocess.CompletedProcess(command, 0, b"", b"Logged in using ChatGPT")
+            guide = cwd / "CONTRIBUTING.md"
+            if (cwd / "tests").exists():
+                (cwd / "tests/README.md").unlink()
+                (cwd / "samples/README.md").unlink()
+                guide.write_bytes(submission)
+            else:
+                self.assertFalse((cwd / "samples").exists())
+                self.assertEqual(guide.read_bytes(), complete)
+            return subprocess.CompletedProcess(command, 0, self.events({"type": "turn.completed"}))
+
+        run.side_effect = respond
+        for submission, lost in ((setup + tests, 1), (complete + setup, 0),
+                                 (complete + b"[Tests](tests/README.md)\n", 0)):
+            code, report = self.cli(*args)
+            self.assertEqual(code, 1)
+            first, = report["results"]
+            self.assertEqual(first["lost_commands"], lost)
+        submission = complete
+        code, report = self.cli(*args)
+        self.assertEqual(code, 3)
+        first, second = report["results"]
+        self.assertEqual(first["lost_commands"], 0)
+        self.assertEqual(first["deterministic"], "passed")
+        self.assertTrue(second["stable"])
 
     @patch("evaluate.shutil.which", return_value="codex")
     @patch("evaluate.run_client")

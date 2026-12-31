@@ -20,8 +20,10 @@ settings, optional platforms and external callers. Compare native facilities on 
 inputs. Keep a library when removal would recreate its parser or lose platform support.
 Remove obsolete documentation and build entries with the behavior they describe.
 
-When instructions repeat, keep the complete procedure near its owner and link to it.
-Check standalone distributions before removing context a reader would otherwise lose.
+Compare repeated explanations by the task they support. Keep one complete procedure at
+its owner. Merge unique steps and recovery advice before retiring a redundant guide.
+Repair incoming links. Check what standalone readers receive and preserve required notices.
+Stop when further cuts would cost readers a working command or a necessary qualification.
 
 Inline a pass-through function if it adds no meaning. Keep it when it preserves an API,
 translates errors, isolates a dependency or provides an extension point in use. Collapse

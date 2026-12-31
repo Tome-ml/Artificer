@@ -260,7 +260,8 @@ def run_codex(request, model, *, skills=None, fixture=None, result=None, keep=No
                 if not result["modified"] and b"sandbox failed" in (response.stderr or b"").lower():
                     status, reason = "blocked", "Codex could not apply a sandboxed patch"
                 if status == "passed" and submission is not None:
-                    for name in sorted(fixture["files"].keys() | set(fixture["edit"])):
+                    remaining = fixture["files"].keys() - set(fixture.get("remove", []))
+                    for name in sorted(remaining | set(fixture["edit"])):
                         submission[name] = (project / name).read_bytes().decode()
                 if show and status == "passed":
                     for name in fixture["edit"]:
@@ -459,7 +460,7 @@ def main():
                 review(result)
             if repeat and result.get("deterministic") == "passed" and result["status"] in {
                     "passed", "requires human review"}:
-                fixture = {**case["fixture"], "files": submission, "edit": []}
+                fixture = {**case["fixture"], "files": submission, "edit": [], "remove": []}
                 selected.append({**case, "scenario": case["scenario"] + ".repeat",
                                  "pair": None, "fixture": fixture,
                                  "checks": ["Confirm that no further edits were needed."]})

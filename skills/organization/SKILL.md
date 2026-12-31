@@ -1,6 +1,6 @@
 ---
 name: organization
-description: "Choose where files belong or reorganize a repository while preserving published paths and resource discovery."
+description: "Choose where files belong and whether a new document is needed. Preserve published paths and resource discovery."
 ---
 
 # Organization
@@ -20,15 +20,26 @@ Group code by behavior. Keep optional integrations with their host assets and se
 Use public APIs in examples. Keep fixtures with tests. Exclude private headers and
 contributor tools from product packages.
 
-For a small project prefer one root README with setup and usage. Consolidate duplicate
-procedures at their owner and repair links. Extend the contributor guide for development
-and the project instruction file for agent rules. Preserve security reporting procedures.
-Add a document only when the existing guide cannot serve its audience. Independent
-distributions or tool-required paths may need local instructions. A directory alone never
-justifies a guide. Avoid creating reports as a side effect of maintenance.
-
 Keep evaluation code with protocols and provenance. Preserve frozen studies and independent
 controls. Separate raw data and disposable output from maintained sources.
+
+## Who needs the document?
+
+Before writing, find where the reader already looks for this task. Project conventions
+take precedence over these defaults. Use only the files the project needs.
+
+- Prefer one root `README.md` for product discovery and ordinary use.
+- `CONTRIBUTING.md` covers development and contributions. Keep agent rules in `AGENTS.md`.
+- `SECURITY.md` gives the private reporting route.
+- Technical references cover independent lookup tasks. Research methods belong with provenance.
+- Leave implementation details in source or configuration when readers can use them directly.
+
+If the answer is accessible, link where useful. Fill gaps at the owner. Before adding a
+file, identify a supported task the existing material cannot serve and what must be
+maintained independently. Check which files tools and distribution contracts require,
+including legal notices. A separately shipped integration may need its own README.
+A new folder or feature alone doesn't justify one. Keep routine plans and maintenance
+reports out of the tree.
 
 ## Follow the changed paths
 
