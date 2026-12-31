@@ -38,6 +38,9 @@ class ProseChecks(unittest.TestCase):
                 issue, = self.issues(passage)
                 self.assertEqual(issue.severity, "review")
         self.assertFalse(self.issues("Record load, build, test and deploy."))
+        self.assertFalse(self.issues("Check output, full scope, permissions and test timing."))
+        issue, = self.issues("For data, use CSV. Fast, reliable and scalable.")
+        self.assertEqual(issue.rule, "PROSE001")
         self.assertFalse(self.issues("Use `build`, `test` and `deploy`."))
 
     def test_parallel_and_ambiguous_language(self):

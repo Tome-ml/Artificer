@@ -131,7 +131,7 @@ def issues(text):
         words = match.groups()
         if any(word.isupper() or any(c.isupper() for c in word[1:]) for word in words):
             continue
-        if text[:match.start()].rstrip().endswith(","):
+        if re.search(r",\s*(?:[\w-]+\s+){0,2}$", text[:match.start()]):
             continue  # The match can be the tail of a longer enumeration
         yield match, "PROSE001", "review", "Check whether each item is necessary"
     for match in REPEATED.finditer(text):
@@ -146,8 +146,9 @@ def prose(name, content):
     content = content.replace("\r\n", "\n").lstrip("\ufeff")
     if "\0" in content:
         start = content.index("\0")
-        yield Finding(name, content.count("\n", 0, start) + 1, start - content.rfind("\n", 0, start),
-                      "PROSE006", "error", "Unexpected null byte in source text")
+        line = content.count("\n", 0, start) + 1
+        yield Finding(name, line, start - content.rfind("\n", 0, start), "PROSE006", "error",
+                      "Unexpected null byte in source text")
         return
     try:
         for number, column, text in passages(path, content):
