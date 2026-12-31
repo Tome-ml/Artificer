@@ -33,9 +33,10 @@ Look for missing requirements that a patch-only review could overlook.
   Match subjects to actual patches with their tests and docs. Check independent
   reversibility against the aggregate diff. Only intermediate observations can show
   whether later work started before a commit.
-- For release readiness compare the package with inputs and versions. Check licensing,
-  reproducibility and supported installs. Separate unmet milestones from cumulative
-  consumer impact since publication.
+- For versioned changes, check for an omitted assessment. Reconstruct cumulative impact
+  from the last verified publication. Look for repeated increments after failed attempts
+  and missed compatibility breaks. Compare the owner with current references and the
+  package. Check licensing, reproducibility and supported installs separately from scope.
 
 Where permitted, recompute a decisive quantity or try a small counterexample in isolation.
 A timing comparison between a cold baseline and a warm candidate leaves the cause unresolved.

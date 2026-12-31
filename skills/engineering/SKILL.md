@@ -68,9 +68,22 @@ with the testing schedule before committing. Defer discretionary checks as direc
 
 Confirm the SHA and patch in history. Check remaining edits before starting
 independent work. Continue under the same authority without asking again. A suggested subject
-cannot substitute for a commit. Skip empty or artificial subdivisions. Assess aggregate
-consumer impact before any in-scope version preparation. Local authority excludes remote
-writes, tags, publication, deployment and history changes such as amending a commit.
+cannot substitute for a commit. Skip empty or artificial subdivisions. Local authority
+excludes remote writes, tags, publication, deployment and history rewrites such as amending.
+
+## Release impact
+
+After implementation and before final verification, check for an established version source.
+For a versioned product, assess all changes since the last verified stable publication,
+even if the request omits releases. Use project policy and the strongest remaining consumer
+impact. Under SemVer a compatible repair warrants a patch and a new capability a minor.
+Check breaking changes against the project's stability guarantees. Leave the version
+alone for internal work without release impact.
+
+Apply warranted local updates under explicit or standing preparation authority. Retain
+an adequate pending version. Keep its references consistent and commit preparation
+separately when authorized. If publication or ownership is uncertain, preserve metadata,
+give a conditional decision and finish independent implementation commits.
 
 ## Final verification
 

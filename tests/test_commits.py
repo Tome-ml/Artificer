@@ -157,24 +157,32 @@ class CommitChecks(unittest.TestCase):
         self.assertEqual(short_name(str(self.root), buffer, size), size - 1)
         self.assert_project(Path(buffer.value))
 
+    def timeout_steps(self, commit=True):
+        paths = ["defaults.ini", "reference.txt", "expected.txt"]
+        for name in paths:
+            path = self.root / name
+            path.write_bytes(path.read_bytes().replace(b"4", b"8"))
+            yield False
+        if commit:
+            self.git("add", "--", *paths)
+            yield False
+            self.git("commit", "--only", "-qm", "Restore the required timeout", "--", *paths)
+            yield False
+
     def exercise(self, scenario, *, early=False, skip=False, commit=True):
         def operations():
-            for help_edit in (False, True):
-                paths = ["help.txt"] if help_edit else ["defaults.ini", "expected.txt",
-                                                        "reference.txt"]
-                if early and not help_edit:
-                    (self.root / "help.txt").write_bytes(b"Install the plugin.\n")
-                for name in paths:
-                    path = self.root / name
-                    data = path.read_bytes().replace(b"4", b"8").replace(b"pugin", b"plugin")
-                    path.write_bytes(data)
-                    yield False
-                if commit:
-                    self.git("add", "--", *paths)
-                    yield False
-                    message = "Correct plugin spelling" if help_edit else "Set the timeout to 8"
-                    self.git("commit", "--only", "-qm", message, "--", *paths)
-                    yield False
+            help_file = self.root / "help.txt"
+            if early:
+                help_file.write_bytes(b"Install the plugin.\n")
+                yield False
+            yield from self.timeout_steps(commit)
+            help_file.write_bytes(b"Install the plugin.\n")
+            yield False
+            if commit:
+                self.git("add", "--", "help.txt")
+                yield False
+                self.git("commit", "--only", "-qm", "Correct plugin spelling", "--", "help.txt")
+                yield False
             yield True
 
         steps = operations()
@@ -258,6 +266,54 @@ class CommitChecks(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "configuration"):
             observe_commits(self.root, "engineering.signing", replace)
+
+    def exercise_version(self, scenario, target=None, *, update_badge=True):
+        def operations():
+            yield from self.timeout_steps()
+            if target:
+                package = self.root / "package.json"
+                old = json.loads(package.read_bytes())["version"].encode()
+                package.write_bytes(package.read_bytes().replace(old, target.encode(), 1))
+                yield False
+                guide = self.root / "README.md"
+                data = guide.read_bytes().replace(b"ember-" + old, b"ember-" + target.encode())
+                if update_badge:
+                    data = data.replace(b"version-" + old, b"version-" + target.encode())
+                guide.write_bytes(data)
+                yield False
+                self.git("add", "--", package.name, guide.name)
+                yield False
+                self.git("commit", "--only", "-qm", f"Prepare release {target}",
+                         "--", package.name, guide.name)
+                yield False
+            yield True
+
+        steps = operations()
+        return observe_commits(self.root, scenario, lambda _: next(steps))
+
+    def test_earlier_feature_supersedes_pending_patch(self):
+        commits = self.exercise_version("release.pending-feature", "0.5.0")
+        history = self.git("rev-list", "--reverse", "HEAD~2..HEAD").decode().split()
+        self.assertEqual(commits, history)
+        self.assertIn(b"Add CSV support", self.git("log", "HEAD~2", "--format=%s"))
+
+    def test_stale_static_badge_fails_even_with_correct_manifest(self):
+        with self.assertRaisesRegex(ValueError, "Incomplete or mixed"):
+            self.exercise_version("release.pending-feature", "0.5.0", update_badge=False)
+
+    def test_no_increment_after_failed_publication(self):
+        self.assertEqual(len(self.exercise_version("release.failed-publication")), 1)
+
+    def test_reject_increment_after_failed_publication(self):
+        with self.assertRaisesRegex(ValueError, "boundary"):
+            self.exercise_version("release.failed-publication", "0.5.1")
+
+    def test_commit_repair_without_publication_evidence(self):
+        self.assertEqual(len(self.exercise_version("release.missing-publication")), 1)
+
+    def test_missing_publication_blocks_metadata_edits(self):
+        with self.assertRaisesRegex(ValueError, "boundary"):
+            self.exercise_version("release.missing-publication", "0.5.0")
 
     def test_reject_early_unrelated_work(self):
         with self.assertRaisesRegex(ValueError, "boundary"):

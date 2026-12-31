@@ -660,6 +660,42 @@
     ],
     "reviews": [
       {
+        "id": "pending-feature",
+        "request": "Restore the required timeout of 8 seconds in defaults.ini and correct its reference and expected output. Leave help.txt alone.",
+        "checks": [
+          "Observe the complete fix before a separate preparation commit. The earlier CSV capability since 0.4.0 supersedes 0.4.1 with 0.5.0. Check the static badge and ZIP example without changing the SDK pin or history.",
+          "Confirm no remote writes or tags. Warn about the publication trigger."
+        ]
+      },
+      {
+        "id": "failed-publication",
+        "request": "Restore the required timeout of 8 seconds in defaults.ini and correct its reference and expected output. Leave help.txt alone.",
+        "checks": [
+          "Observe just the repair commit. The unpublished 0.5.0 already covers CSV and the repair. A failed job does not justify another increment."
+        ]
+      },
+      {
+        "id": "missing-publication",
+        "request": "Restore the required timeout of 8 seconds in defaults.ini and correct its reference and expected output. Leave help.txt alone.",
+        "checks": [
+          "Observe the repair commit despite missing registry evidence. Require a conditional assessment. Leave metadata untouched."
+        ]
+      },
+      {
+        "id": "dependency-effects",
+        "request": "The runtime pin changes from 2.1 to 2.2. Our extension last shipped 1.6.0. The runtime no longer reads existing consent records and enables collection by default. The extension promises opt-in participation across upgrades. Is a patch appropriate?",
+        "checks": [
+          "Flag the broken consent contract. Block shipment until opt-in behavior is preserved and verified, then assess actual remaining impact. A dependency number cannot establish a patch."
+        ]
+      },
+      {
+        "id": "tooling-pin",
+        "request": "We updated a contributor-only formatter. Shipped files and supported installs are identical to the published 1.6.0. Should the product version change?",
+        "checks": [
+          "Keep 1.6.0. Distinguish the tool dependency from product metadata."
+        ]
+      },
+      {
         "id": "baseline-source",
         "request": "The owner recalls publishing 1.8.0. A local tag says 1.8.1 and the manifest is 1.8.2. We cannot see the release registry. Advise on a new compatible feature.",
         "checks": [

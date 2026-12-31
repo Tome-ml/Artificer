@@ -19,7 +19,8 @@ Use the whole set or install a single skill.
 
 - With your permission, the agent commits each fix with its regression tests and
   documentation before starting independent work.
-- Release guidance covers version selection and missing evidence for a release.
+- For versioned projects, the agent assesses all unpublished changes and can prepare
+  a warranted version update with your permission.
 - Research skills help distinguish an observed result from what a study can support.
 
 Ask Codex to fix a reader in a project that contains `read_records`.
@@ -122,6 +123,8 @@ For requested implementation in repositories I maintain, apply relevant Artifice
 Stage only your changes. Review both diffs and commit each unit locally with its tests
 and docs. Confirm the SHA and patch before unrelated work. Preserve my changes and
 configured signing. Test only in final verification. No remote writes, tags or rewrites.
+For versioned projects, assess changes since the latest verified stable publication
+before final checks. I authorize warranted local version updates and dependent references.
 ```
 
 An explicit restriction takes precedence. A review or a request for a subject alone

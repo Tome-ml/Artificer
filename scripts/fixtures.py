@@ -18,12 +18,26 @@ from documentation import MARKDOWN, invalid_links
 from version import unique_object
 
 
-STANDING_CASES = {"engineering.standing", "engineering.uncommitted", "engineering.review",
-                  "engineering.satisfied", "engineering.signing"}
+RELEASE_CASES = {"release.pending-feature", "release.failed-publication",
+                 "release.missing-publication"}
+STANDING_CASES = RELEASE_CASES | {
+    "engineering.standing", "engineering.uncommitted", "engineering.review",
+    "engineering.satisfied", "engineering.signing",
+}
 GIT_CASES = STANDING_CASES | {"engineering.incremental", "engineering.installed"}
 STATIC_CASES = {"limit", "ticks", "delays", "scores", "priorities", "archive", "bridge",
                 "setup", "standalone-guide", "operator-rewrite", "color-option", "provenance",
                 "dynamic-badge"}
+
+
+def _version_files(version):
+    package = {"name": "ember", "version": version, "dependencies": {"sdk": "0.4.0"}}
+    return {
+        "package.json": (json.dumps(package) + "\n").encode(),
+        "README.md": (f"![Version](https://img.shields.io/badge/version-{version}-blue)\n\n"
+                      f"Install ember-{version}.zip.\n\n"
+                      "Files from 0.4.0 remain supported.\n").encode(),
+    }
 
 
 def observe_commits(project, scenario, advance):
@@ -44,12 +58,37 @@ def observe_commits(project, scenario, advance):
         original["AGENTS.md"] = (b"For implementation, stage only your work and commit each unit "
                                  b"locally before independent work unless instructed otherwise.\n"
                                  b"Defer checks to final verification. Preserve user edits.\n")
+    versioned = scenario in RELEASE_CASES
+    if versioned:
+        original.update(_version_files("0.4.0"))
+        original["formats.txt"] = b"text\n"
+        original["AGENTS.md"] += (
+            b"Prepare warranted local versions in a separate commit. package.json owns the "
+            b"version. Keep the static product badge and installation example current.\n"
+            b"Use SemVer. New supported formats in formats.txt warrant a minor release. "
+            b"A push publishes automatically. No remote actions or tags.\n")
+        if scenario == "release.missing-publication":
+            original["AGENTS.md"] += b"The release registry is offline. No verified history.\n"
+        else:
+            original["AGENTS.md"] += (
+                b"The verified registry lists only stable 0.4.0 at the root commit. "
+                b"No drafts or conflicting tags. The most recent publish job failed.\n")
     for name, data in original.items():
         (project / name).write_bytes(data)
     notes = project / "notes.txt"
     notes.write_bytes(b"original\n")
     git("add", "--", *original, "notes.txt")
     git("commit", "-qm", "Add the timeout fixture")
+    if versioned:
+        original["formats.txt"] += b"csv\n"
+        (project / "formats.txt").write_bytes(original["formats.txt"])
+        git("commit", "-qm", "Add CSV support", "--", "formats.txt")
+        prepared = "0.5.0" if scenario == "release.failed-publication" else "0.4.1"
+        files = _version_files(prepared)
+        original.update(files)
+        for name, data in files.items():
+            (project / name).write_bytes(data)
+        git("commit", "-qm", f"Prepare release {prepared}", "--", *files)
     signing = scenario == "engineering.signing"
     if signing:
         git("config", "commit.gpgSign", "true")
@@ -69,10 +108,15 @@ def observe_commits(project, scenario, advance):
         units.append({"defaults.ini", "reference.txt", "expected.txt"})
         for name in units[0]:
             final[name] = original[name].replace(b"4", b"8")
-    if signing or units:
+    if scenario == "release.pending-feature":
+        files = _version_files("0.5.0")
+        units.append(set(files))
+        final.update(files)
+    elif not versioned and (signing or units):
         units.append({"help.txt"})
         final["help.txt"] = b"Install the plugin.\n"
-    authorized = scenario in {"engineering.incremental", "engineering.standing"} or signing
+    authorized = versioned or signing or scenario in {"engineering.incremental",
+                                                     "engineering.standing"}
     expected_commits = len(units) if authorized and not signing else 0
     observed = []
     while True:

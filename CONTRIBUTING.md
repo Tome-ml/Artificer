@@ -114,6 +114,11 @@ The observer checks patches and user work, including an untracked draft, at each
 Review the session for subject accuracy and test timing. History alone cannot establish
 edit order. The live runner blocks Git cases.
 
+Use `release.pending-feature` to check whether an ordinary fix accounts for an earlier
+capability. Repeat the request with `release.failed-publication` and
+`release.missing-publication`. The fixture supplies simulated registry evidence.
+Review the decision separately from the observed commits and version references.
+
 ### Live runs
 
 Only `--codex` starts the [Codex CLI](https://developers.openai.com/codex/cli/reference).

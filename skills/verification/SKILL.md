@@ -42,6 +42,10 @@ and scope. A rebuilt backend invalidates results from the previous binary.
 - For distribution changes inspect a clean build and exercise an installed consumer outside
   the checkout. Compare identical builds for reproducibility. Try upgrades and documented
   commands. Check defaults and links.
+- For versioned implementation, check the decision against all changes since the confirmed
+  publication. Compare the version owner with current references and packaged output.
+  Verify that repeating preparation would leave adequate versions unchanged. Account
+  for drafts and check that local preparation left publication untouched.
 - For changed instructions follow the reader's path to the authoritative procedure.
   Check links from each distribution and try affected examples. Compare with the original
   for lost commands or qualifications and unrelated edits. Review rhetorical triads across
@@ -60,8 +64,9 @@ and scope. A rebuilt backend invalidates results from the previous binary.
   local verification tools when available. Distinguish a recorded signature from a
   successful local check. Neither establishes a hosting provider's Verified status.
 
-If a check fails, stay in final verification. Fix the cause within scope, make a focused
-follow-up commit when authorized and repeat affected checks, including invalidated builds.
+If a check fails, stay in final verification. Fix the cause within scope and make a focused
+follow-up commit when authorized. Reassess any changed release impact and repeat affected
+checks, including invalidated builds.
 Never hide errors or weaken assertions. Change an expected result only when the contract
 justifies it.
 

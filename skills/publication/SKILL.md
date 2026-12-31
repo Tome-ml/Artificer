@@ -30,6 +30,11 @@ workflow and branch behind CI badges. When an example helps, use the public inte
 Give prerequisites, expected output and recovery from a likely error. Test each relevant
 shell on its platform.
 
+During authorized version preparation, trace current installation filenames and static
+product badges to the version owner. Check a dynamic release badge's repository and link.
+It may still show the last publication. Preserve historical examples and independent pins.
+Use generated release history where established instead of maintaining a duplicate.
+
 Describe API units and side effects, especially on failure. Give a remedy where possible.
 "The log has no timestamps. Enable event timing and record another run to measure delays."
 

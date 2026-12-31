@@ -27,6 +27,10 @@ The source checkout includes additional standards checks.
 Codex can select a skill automatically. To request one explicitly in the CLI, use
 `/skills` or name it with `$<name>`.
 
+Installation grants no Git permissions. You can authorize incremental local commits
+and warranted version preparation in trusted instructions. Publication requires
+separate permission.
+
 `$engineering Fix read_records dropping the last record when a file lacks a trailing newline.`
 
 Expect a fix with a regression case and a record of which checks ran. Test installation
