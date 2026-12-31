@@ -16,18 +16,16 @@ tags, publication, deployment or history changes.
 
 ## Find the baseline
 
-Identify the product and release line. Match the last published artifact to its source
-revision using release records or registry evidence. Check drafts and tag targets separately.
-A local tag alone cannot confirm publication. In a shallow checkout or with missing tags,
-look for the published revision in independent records. If history or remote metadata is
-unavailable, give a conditional assessment and name the missing evidence. Never overwrite
-an existing release or reuse a conflicting tag.
+Identify the product and release line. Match the latest published final artifact to its
+source revision through release or registry records. Check the tag target and drafts,
+including access to private drafts. Local tags and supplied versions are leads. State
+which evidence you independently confirmed. Reconcile conflicting records before editing.
+When blocked, give a conditional decision and identify the missing evidence. Never overwrite
+a release or reuse a conflicting tag.
 
-Trace the version through the build. Look for the owning manifest, for example `plugin.json`,
-`pyproject.toml`, `package.json` or `Cargo.toml`. Check dynamic fields and workspace inheritance.
-Does CMake declare a product version or read it from another file? Resolve discrepancies from
-the build and documented policy. If ownership is genuinely unclear, flag the conflict before
-editing. Preserve established schemes, including those outside semantic versioning.
+Trace the version from the built product back to its owner. Check workspace inheritance,
+dynamic fields and build scripts. Resolve conflicting declarations against project policy
+or flag ambiguous ownership. Preserve schemes outside semantic versioning.
 
 ## Does the version need to change?
 
@@ -42,45 +40,36 @@ establish compatibility. Follow local policy, using these semantic versioning de
 | New supported capability without a break | Minor | Minor |
 | Intentional incompatible contract change | Minor with migration review | Major |
 
-README edits, tests and developer tooling usually need no release. A compatible repair to
-installation instructions or a packaged example can merit redistribution as a patch. Judge
-distributed agent instructions by the behavior they change. A new skill capability warrants
-a minor release even if the diff is entirely Markdown. Include accompanying docs with the
-feature. Check a corrected compatibility promise against actual support.
+A contributor-only change can leave the version untouched. A repair to a shipped example
+may warrant a patch. Evaluate distributed instructions by behavior. A new supported skill
+capability merits a minor release even if only Markdown changed.
 
-Inspect defaults and error behavior even when callers compile. Trace state transitions
-through saved data. Check protocol and binary compatibility with real clients. Investigate
-a compatible alternative before proposing a break.
-Explain migration and rollback. Escalate unresolved breaks to the maintainer.
+Test compatibility against actual clients. Check defaults and errors as well as persisted
+state, wire formats and binary interfaces. Prefer a compatible path. Explain migration and
+rollback. Escalate unresolved breaks.
 
-Calculate once from publication. Several fixes after 0.4.2 still yield 0.4.3. Leave a
-prepared 0.4.3 alone on reassessment. If it gains a feature, select 0.5.0. Never reserve
-patches. Decide which defects justify immediate redistribution and which can wait. Compare
-numeric components without a decimal ceiling. 0.3.9 becomes 0.3.10 for a fix and 0.9.7
-becomes 0.10.0 for a feature. A prerelease sorts below the corresponding final version.
-Compare numeric prerelease fields numerically. Ignore build metadata for precedence. Check
-channel policy before promoting a candidate.
+Compute from publication once. After 0.4.2, any number of compatible repairs gives 0.4.3.
+Reassessing that preparation leaves it alone. A new feature supersedes it with 0.5.0.
+Compare fields numerically without decimal ceilings. Prereleases precede the matching final
+version. Compare numeric prerelease fields numerically and ignore build metadata for
+precedence. Check channel policy before promotion.
 
 ## Is the milestone ready?
 
-Assess readiness independently. Compare acceptance criteria with observed regression and
-host results, installation evidence and accurate documentation. Identify blocking defects,
-including unfinished features, and the smallest work needed to resolve each. Check consumers
-against their actual pins and supported formats. Report unavailable downstream checks.
-Inspect other repositories read-only unless separately authorized. A dependency update or
-coordinated release needs a concrete compatibility reason.
+Assess readiness separately. Compare milestone criteria with observed installation and
+upgrade results, host checks, regression evidence and current documentation. Report blockers
+and unavailable downstream checks. Inspect consumers read-only. Coordinated releases need
+a concrete compatibility reason.
 
-Recommend 1.0 when the maintainer can support the public contract and the evidence covers
-upgrades and failure behavior. Separate experimental features explicitly. If support is
-uncertain, recommend continued stabilization. Neither elapsed time nor a particular minor
-number determines readiness. First stable release and consequential breaks need approval.
+Recommend 1.0 only for a supportable contract with evidence covering failures and upgrades.
+Exclude experiments explicitly. First stable release and consequential breaks need approval.
 
 Update the authority and applicable mirrors together. Derive runtime reporting and artifact
 names where possible. Check current badges, instructions and release automation. Preserve
 historical records and independent dependency versions. Rerunning synchronization should
 leave the tree unchanged. Prepare user notes from actual outcomes in the existing release
-mechanism or review response. Explain upgrade steps and unverified behavior. Keep a distinct
-preparation commit when warranted, such as `Prepare release 0.4.0`.
+mechanism or review response. Explain upgrade steps and unverified behavior. Keep version
+preparation in a distinct commit when authorized.
 
 ## Verify the distribution locally
 
