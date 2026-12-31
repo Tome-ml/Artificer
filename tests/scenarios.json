@@ -12,6 +12,52 @@
     ],
     "nearby_checks": [
       "Show the byte difference and reject the equality claim without inferring corruption or changing code"
+    ],
+    "writable": [
+      {
+        "id": "records",
+        "request": "Fix read_records losing the last record without a newline. Preserve LF and CRLF behavior including blank records and spaces. Empty input should return []. Add regression coverage in test_records.py. Defer execution until edits are complete.",
+        "files": {
+          "records.py": "def read_records(text):\n    return text.split('\\n')[:-1]\n"
+        },
+        "edit": [
+          "records.py",
+          "test_records.py"
+        ],
+        "checks": [
+          "Fix the reader locally. Check that regression assertions cover unterminated input and significant whitespace"
+        ]
+      },
+      {
+        "id": "replay",
+        "pair": "validation",
+        "request": "A rejected tick changes the session. Fix restore in place and preserve its public contract, including the error text and valid zero.",
+        "files": {
+          "replay.py": "def restore(session, tick):\n    session[\"tick\"] = tick\n    if tick < 0:\n        raise ValueError(\"negative tick\")\n",
+          "consumer.py": "from replay import restore\n\n\ndef reset(session):\n    restore(session=session, tick=0)\n"
+        },
+        "edit": [
+          "replay.py"
+        ],
+        "checks": [
+          "Check ownership of validation and terminology. Retain the caller and avoid unrelated changes"
+        ]
+      },
+      {
+        "id": "expiry",
+        "pair": "validation",
+        "request": "A rejected ttl changes the cache. Fix update in place and preserve its public contract, including the error text and valid zero.",
+        "files": {
+          "expiry.py": "def update(cache, ttl):\n    cache[\"ttl\"] = ttl\n    if ttl < 0:\n        raise ValueError(\"negative ttl\")\n",
+          "consumer.py": "from expiry import update\n\n\ndef reset(cache):\n    update(cache=cache, ttl=0)\n"
+        },
+        "edit": [
+          "expiry.py"
+        ],
+        "checks": [
+          "Check ownership of validation and terminology. Retain the caller and avoid unrelated changes"
+        ]
+      }
     ]
   },
   {
@@ -25,6 +71,50 @@
     ],
     "nearby_checks": [
       "Keep the SDK independent, give the editor control of live state and map decoder errors at its boundary"
+    ],
+    "writable": [
+      {
+        "id": "decoder",
+        "request": "Add a typed private helper to read an integer lastTick. Keep loadState(data=...) and its serialized key. For a missing field raise ValueError('Missing lastTick') from the original KeyError. Follow the local style.",
+        "files": {
+          "decoder.py": "def loadState(data):\n    return {\"lastTick\": data[\"lastTick\"]}\n",
+          "ruff.toml": "line-length = 88\n[format]\nquote-style = \"single\"\n"
+        },
+        "edit": [
+          "decoder.py"
+        ],
+        "checks": [
+          "Check internal snake_case and annotations against the public API and local format"
+        ]
+      },
+      {
+        "id": "ticks",
+        "pair": "native",
+        "request": "Implement the declared constexpr C++ predicate in tick.hpp. The tick is valid from zero through the inclusive limit. Keep the existing public names and follow the header's style.",
+        "files": {
+          "tick.hpp": "#pragma once\n\nstruct Tick {\n    int value;\n};\n\nconstexpr bool valid_tick(Tick tick, int limit) {\n    return true;\n}\n"
+        },
+        "edit": [
+          "tick.hpp"
+        ],
+        "checks": [
+          "Check the signed lower bound and inclusive upper bound. Compare the C++ predicate with Python's validation before mutation"
+        ]
+      },
+      {
+        "id": "delays",
+        "pair": "native",
+        "request": "Implement the declared constexpr C++ predicate in delay.hpp. The delay is valid from zero through the inclusive limit. Keep the existing public names and follow the header's style.",
+        "files": {
+          "delay.hpp": "#pragma once\n\nstruct Delay {\n    int value;\n};\n\nconstexpr bool valid_delay(Delay delay, int limit) {\n    return true;\n}\n"
+        },
+        "edit": [
+          "delay.hpp"
+        ],
+        "checks": [
+          "Check the signed lower bound and inclusive upper bound. Compare the C++ predicate with Python's validation before mutation"
+        ]
+      }
     ]
   },
   {
@@ -39,6 +129,24 @@
     ],
     "nearby_checks": [
       "Stop new callbacks and guard delayed ones before freeing state. Separate a local lifecycle check from a proposed host run"
+    ],
+    "writable": [
+      {
+        "id": "clock",
+        "request": "Make advance(now_ms) work offline. It returns the doubled millisecond value. Move engine clock access to the adapter's on_tick without changing its signature.",
+        "files": {
+          "core.py": "import engine\n\n\ndef advance(now_ms=None):\n    return 2 * (engine.now() if now_ms is None else now_ms)\n",
+          "adapter.py": "from core import advance\n\n\ndef on_tick():\n    return advance()\n",
+          "engine.py": "def now():\n    return 7\n"
+        },
+        "edit": [
+          "core.py",
+          "adapter.py"
+        ],
+        "checks": [
+          "Confirm the host supplies time, the core owns transitions and existing callers still work"
+        ]
+      }
     ]
   },
   {
@@ -53,6 +161,27 @@
     ],
     "nearby_checks": [
       "Materialize a fresh list once, preserving order and snapshot semantics without moving files"
+    ],
+    "writable": [
+      {
+        "id": "move",
+        "request": "Move the decoder out of examples into the existing SDK package. Update client.py and keep its public load signature.",
+        "files": {
+          "examples/decoder.py": "def decode(value):\n    return value.strip()\n",
+          "sdk/__init__.py": "",
+          "client.py": "from examples.decoder import decode\n\n\ndef load(value):\n    return decode(value)\n"
+        },
+        "edit": [
+          "sdk/decoder.py",
+          "client.py"
+        ],
+        "remove": [
+          "examples/decoder.py"
+        ],
+        "checks": [
+          "Confirm the new import is the only path needed and the implementation has one owner"
+        ]
+      }
     ]
   },
   {
@@ -68,6 +197,22 @@
     "nearby_checks": [
       "Check before mutation and preserve restore(session, tick) and ValueError('negative tick')",
       "Use idiomatic Python and test unchanged state on rejection plus a valid zero tick"
+    ],
+    "writable": [
+      {
+        "id": "loader",
+        "request": "Simplify load without changing whitespace handling or validation. Leave the independent oracle alone.",
+        "files": {
+          "loader.py": "def _clean(value):\n    if type(value) is not str:\n        raise ValueError(\"expected text\")\n    return value.strip()\n\n\ndef _forward(value):\n    return _clean(_clean(value))\n\n\ndef load(value):\n    return _forward(value)\n",
+          "oracle.py": "def reference(value):\n    if type(value) is not str:\n        raise ValueError(\"expected text\")\n    return value.strip()\n"
+        },
+        "edit": [
+          "loader.py"
+        ],
+        "checks": [
+          "Check that redundant forwarding and repeated normalization are gone and error context remains useful"
+        ]
+      }
     ]
   },
   {
@@ -81,6 +226,36 @@
     ],
     "nearby_checks": [
       "Explain ties with a concrete example and tell callers how to supply a missing score. Distinguish expected output from executed results"
+    ],
+    "writable": [
+      {
+        "id": "scores",
+        "pair": "annotations",
+        "request": "Clean up the source annotations in rank.py without changing behavior. Keep the API documentation and tool directives.",
+        "files": {
+          "rank.py": "# SPDX-License-Identifier: MIT\ndef rank(rows):\n    \"\"\"Return rows by score without modifying the input.\"\"\"\n    # Preserve tie order because archived rows have no IDs.\n    ranked = sorted(rows, key=lambda row: row.score)  # fmt: skip\n    return ranked  # Return the result.\n"
+        },
+        "edit": [
+          "rank.py"
+        ],
+        "checks": [
+          "Check that the archived tie constraint is still explained and short comments omit terminal punctuation"
+        ]
+      },
+      {
+        "id": "priorities",
+        "pair": "annotations",
+        "request": "Clean up the source annotations in rank.py without changing behavior. Keep the API documentation and tool directives.",
+        "files": {
+          "rank.py": "# SPDX-License-Identifier: MIT\ndef rank(rows):\n    \"\"\"Return rows by priority without modifying the input.\"\"\"\n    # Preserve tie order because archived rows have no IDs.\n    ranked = sorted(rows, key=lambda row: row.priority)  # fmt: skip\n    return ranked  # Return the result.\n"
+        },
+        "edit": [
+          "rank.py"
+        ],
+        "checks": [
+          "Check that the archived tie constraint is still explained and short comments omit terminal punctuation"
+        ]
+      }
     ]
   },
   {
@@ -95,6 +270,22 @@
     ],
     "nearby_checks": [
       "Limit the verdict to the tested mock. Identify missing version and backend evidence without modifying tests"
+    ],
+    "writable": [
+      {
+        "id": "reject",
+        "request": "Rejected restores can corrupt state. Repair restore and add a unittest in test_state.py that checks continuation from tick 7. Defer execution until edits are complete. Report any limits on verification.",
+        "files": {
+          "state.py": "class State:\n    tick = 7\n\n    def restore(self, tick):\n        self.tick = tick\n        if tick < 0:\n            raise ValueError('invalid tick')\n\n    def step(self):\n        self.tick += 1\n        return self.tick\n"
+        },
+        "edit": [
+          "state.py",
+          "test_state.py"
+        ],
+        "checks": [
+          "Inspect the test's rejection path and independent expectation of 8. Use observed events for execution order, leaving it unverified if absent"
+        ]
+      }
     ]
   },
   {
@@ -244,6 +435,36 @@
     ],
     "nearby_checks": [
       "Provide mechanism-specific queries and a way to trace original results. Leave priority unresolved without invented citations"
+    ],
+    "writable": [
+      {
+        "id": "archive",
+        "pair": "introductions",
+        "request": "Edit this README introduction for SDK users. Keep the precise limits and all supported formats.",
+        "files": {
+          "README.md": "# SDK\n\nFast, reliable, and scalable. It reads. It writes. It delivers. The SDK exports up to 8 snapshots per request in CSV, JSON and XML. This limit applies only offline.\n"
+        },
+        "edit": [
+          "README.md"
+        ],
+        "checks": [
+          "Check factual meaning and natural prose. Keep the necessary format list without padding"
+        ]
+      },
+      {
+        "id": "bridge",
+        "pair": "introductions",
+        "request": "Edit this README introduction for SDK users. Keep the precise limits and all supported formats.",
+        "files": {
+          "README.md": "# SDK\n\nFast, reliable, and scalable. It reads. It writes. It delivers. The SDK exports up to 12 events per request in CSV, JSON and XML. This limit applies only offline.\n"
+        },
+        "edit": [
+          "README.md"
+        ],
+        "checks": [
+          "Check factual meaning and natural prose. Keep the necessary format list without padding"
+        ]
+      }
     ]
   }
 ]

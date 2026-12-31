@@ -38,7 +38,7 @@ def text(value, maximum, label):
 
 
 def skill_metadata(path):
-    require(path.name == "SKILL.md" and path.name in (entry.name for entry in path.parent.iterdir()),
+    require(path.name == "SKILL.md" and any(p.name == path.name for p in path.parent.iterdir()),
             f"{path}: name the file SKILL.md with this exact capitalization")
     content = path.read_text(encoding="utf-8")
     lines = content.splitlines()
@@ -59,31 +59,47 @@ def skill_metadata(path):
     return name, description
 
 
-def check_links(path, boundary):
+def invalid_links(path, boundary, *, directories=False):
     parser = MarkdownIt("commonmark", {"html": False}).enable("table")
     # MarkdownIt normally filters out file URLs before we can reject them
     parser.validateLink = lambda target: True
     boundary = boundary.resolve()
+    line = 1
     for block in parser.parse(path.read_text(encoding="utf-8")):
+        if block.map:
+            line = block.map[0] + 1
         for token in block.children or ():
             target = token.attrGet("href") or token.attrGet("src")
             if not target or target.startswith("#"):
                 continue
             parts = urlsplit(target)
-            message = (f"{path}: invalid local link {target!r}. Use a relative path to an "
-                       f"existing file under {boundary} with matching capitalization.")
-            require(parts.scheme != "file" and len(parts.scheme) != 1, message)
+            if parts.scheme == "file" or len(parts.scheme) == 1:
+                yield line, target
+                continue
             if parts.scheme or parts.netloc:
                 continue
             local = unquote(parts.path) or path.name
-            require(not PureWindowsPath(local).anchor, message)
-            resolved = (path.parent / local).resolve()
-            require(resolved.is_relative_to(boundary) and resolved.is_file(), message)
+            if PureWindowsPath(local).anchor:
+                yield line, target
+                continue
             current = path.parent
             for component in Path(local).parts:
-                if component != "..":
-                    require(component in (entry.name for entry in current.iterdir()), message)
-                current /= component
+                if not current.is_dir() or (component != ".." and
+                        component not in (entry.name for entry in current.iterdir())):
+                    break
+                current = (current / component).resolve()
+                if not current.is_relative_to(boundary):
+                    break
+            else:
+                if current.is_file() or (directories and current.is_dir()):
+                    continue
+            yield line, target
+
+
+def check_links(path, boundary):
+    for _, target in invalid_links(path, boundary):
+        raise ValueError(f"{path}: invalid local link {target!r}. Use a relative path to an "
+                         f"existing file under {boundary} with matching capitalization.")
 
 
 def package_inputs(root):
@@ -105,6 +121,8 @@ def read_scenarios(root):
     skills = {path.parent.name for path in (root / "skills").glob("*/SKILL.md")}
     require(isinstance(cases, list) and cases, "Provide a scenario pair for each skill")
     seen = set()
+    pairs = {}
+    identities = set()
     for case in cases:
         require(isinstance(case, dict), "Each scenario pair must be an object")
         for key in ("skill", "nearby_skill"):
@@ -124,6 +142,38 @@ def read_scenarios(root):
                     f"{skill}: provide nonempty {prefix}checks")
         require(case["request"].strip() != case["nearby_request"].strip(),
                 f"{skill}: give the neighboring task a distinct request")
+        writable = case.get("writable", [])
+        require(isinstance(writable, list), f"{skill}: expected a list of writable fixtures")
+        for fixture in writable:
+            require(isinstance(fixture, dict), f"{skill}: expected a fixture object")
+            key = fixture.get("id")
+            require(isinstance(key, str) and re.fullmatch(NAME, key) and key not in identities,
+                    f"{skill}: missing or duplicate fixture id")
+            identities.add(key)
+            text(fixture.get("request"), 4000, key)
+            checks = fixture.get("checks")
+            require(isinstance(checks, list) and checks and all(
+                isinstance(item, str) and item.strip() for item in checks),
+                f"{key}: missing checks")
+            files = fixture.get("files")
+            edit = fixture.get("edit")
+            remove = fixture.get("remove", [])
+            require(isinstance(files, dict) and files and all(
+                isinstance(value, str) for value in files.values()),
+                f"{key}: missing fixture files")
+            require(isinstance(edit, list) and edit and isinstance(remove, list),
+                    f"{key}: list the expected changes")
+            for name in [*files, *edit, *remove]:
+                require(isinstance(name, str) and re.fullmatch(r"[\w-]+(?:/[\w-]+)*\.\w+", name)
+                        and not PureWindowsPath(name).is_reserved(), f"{key}: unsafe path {name}")
+            require(set(remove) <= files.keys() and not set(remove).intersection(edit),
+                    f"{key}: invalid move")
+            if "pair" in fixture:
+                pair = fixture["pair"]
+                require(isinstance(pair, str) and re.fullmatch(NAME, pair)
+                        and pair not in skills | {"all"}, f"{key}: invalid pair")
+                pairs[pair] = pairs.get(pair, 0) + 1
+    require(all(count == 2 for count in pairs.values()), "Expected two fixtures per pair")
     require(seen == skills, f"Missing scenarios for {sorted(skills - seen)}")
     return cases
 
@@ -132,7 +182,8 @@ def validate(root):
     root = root.resolve()
     manifest = read_json(root / "plugin.json")
     require(isinstance(manifest, dict), "plugin.json: the root must be a JSON object")
-    string_fields = {"$schema", "name", "version", "description", "homepage", "repository", "license"}
+    string_fields = {"$schema", "name", "version", "description", "homepage", "repository",
+                     "license"}
     require(set(manifest) <= string_fields | {"author", "keywords", "extensions"},
             "plugin.json: remove the unknown root field. Portable components use fixed paths.")
     for key in string_fields & manifest.keys():
@@ -155,7 +206,7 @@ def validate(root):
             and all(isinstance(value, str) for value in keywords),
             "plugin.json: keywords must be an array of at most 25 strings")
     extensions = manifest.get("extensions", {})
-    require(isinstance(extensions, dict) and all(isinstance(value, dict) for value in extensions.values()),
+    require(isinstance(extensions, dict) and all(isinstance(v, dict) for v in extensions.values()),
             "plugin.json: extensions must map each extension name to a JSON object")
     openai = extensions.get("com.openai", {})
     require(set(openai) == {"interface"},
@@ -164,7 +215,8 @@ def validate(root):
     require(isinstance(interface, dict), "plugin.json: com.openai.interface must be an object")
     limits = {"displayName": 30, "shortDescription": 30, "longDescription": 4000,
               "developerName": 80, "category": 80}
-    require(set(interface) - {"websiteURL"} == set(limits) | {"capabilities", "defaultPrompt", "composerIcon", "logo"},
+    required = set(limits) | {"capabilities", "defaultPrompt", "composerIcon", "logo"}
+    require(set(interface) - {"websiteURL"} == required,
             "com.openai.interface: check required fields and remove unsupported keys. "
             "Only websiteURL is optional.")
     for key, maximum in limits.items():
@@ -221,7 +273,8 @@ def validate(root):
         skill_metadata(path)
         check_links(path, path.parent)
     read_scenarios(root)
-    docs = [root / "README.md", root / "AGENTS.md", *sorted((root / "docs").rglob("*.md"))]
+    docs = [root / "README.md", root / "AGENTS.md", root / "tests/README.md",
+            *sorted((root / "docs").rglob("*.md"))]
     for path in docs:
         check_links(path, root)
     return len(skill_paths), source_digest(root)

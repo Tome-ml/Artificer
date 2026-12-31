@@ -39,6 +39,9 @@ the evidence allows. Rank confirmed defects by impact, citing the location and e
 each finding. Explain the consequence and suggest the smallest correction or check that
 would settle the issue.
 
+Check the scope of any automated report. A clean result on selected files leaves excluded
+paths and unavailable tools unverified. Confirm advisory findings against the actual contract.
+
 Distinguish risks and open questions from confirmed findings. Label preferences as such.
 Severity ratings and scores need supporting evidence. Even when nothing failed, say what
 you checked and what remains unknown.

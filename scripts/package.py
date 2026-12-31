@@ -20,7 +20,9 @@ Each skill works on its own. Keep application code and data in the project that 
 If your client offers the Artificer plugin, install it there. For standalone use in Codex,
 copy a `skills/<name>` folder to your project's `.agents/skills/` or to
 `$HOME/.agents/skills/` for all local projects. Check for existing copies first.
-You can also link individual folders to a maintained checkout.
+For development, link `$HOME/.agents/skills/artificer` to the checkout's `skills`
+directory if your client discovers nested skills. Edits take effect through the link.
+The optional standards tools are available separately in the source checkout.
 
 Codex can select a skill automatically. To request one explicitly in the CLI, use
 `/skills` or name it with `$<name>`.
@@ -66,7 +68,8 @@ def main():
         path = args.output / f"{manifest['name']}-{manifest['version']}.zip"
         path.write_bytes(content)
         digest = hashlib.sha256(content).hexdigest()
-        path.with_suffix(".zip.sha256").write_text(f"{digest}  {path.name}\n", encoding="utf-8", newline="\n")
+        checksum = path.with_suffix(".zip.sha256")
+        checksum.write_text(f"{digest}  {path.name}\n", encoding="utf-8", newline="\n")
     except (ValueError, OSError) as error:
         parser.exit(1, f"Packaging failed: {error}\n")
     print(f"Built {path}\nZIP SHA-256: {digest}")

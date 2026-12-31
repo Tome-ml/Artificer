@@ -47,7 +47,8 @@ emphasis for navigation.
 
 Check for rhetorical triads across sentences as well as within lists. If an item adds only
 rhythm, cut it. If one action depends on another, explain the dependency. Keep complete
-technical enumerations.
+technical enumerations. Read any prose checker's findings in context. A repeated structure
+can express a required distinction.
 
 During final verification, check paths and links. Run examples in a clean environment before
 calling them verified. Label untested steps and list missing sources or release inputs apart

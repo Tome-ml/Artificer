@@ -72,5 +72,9 @@ below require no new tools.
   with `PUBLIC`, `PRIVATE` or `INTERFACE`. Preserve exported target names.
 
 A consistency pass stays within the agreed scope and leaves module ownership and file locations
-alone. Review the diff for accidental API changes. During final verification, run applicable
-style and consumer checks, including markdownlint for documentation if configured.
+alone. Review naming suggestions against the domain and public callers before changing an
+identifier. Check the diff for accidental API changes.
+
+In final verification, run applicable style and consumer checks, including markdownlint
+for documentation if configured. A read-only standards check can catch whitespace errors
+or broken links.

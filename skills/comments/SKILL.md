@@ -39,6 +39,9 @@ files alone. These items must stay in their original positions.
 - Type-checking directives
 - Bundler markers and required generated metadata
 
+Treat automated prose findings as prompts to reread the surrounding code. Only a check
+against the contract can establish whether the explanation is still true.
+
 Leave executable code intact for a comment-only request. When code changes are in scope,
 a clearer local name may make an explanation unnecessary. Review the diff for lost meaning
 and verify affected tools and documentation output during final verification.

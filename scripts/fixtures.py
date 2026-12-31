@@ -1,0 +1,190 @@
+"""Check submitted files against observations kept outside the writable project."""
+
+import ast
+import json
+import os
+import re
+import subprocess
+import sys
+from dataclasses import asdict
+from pathlib import Path
+
+from check_prose import prose
+from check_standards import hygiene
+from checks import linked
+
+
+def snapshot(project):
+    files = {}
+    for base, folders, names in os.walk(project):
+        for name in folders + names:
+            path = Path(base) / name
+            if linked(path):
+                raise ValueError("Links are outside the fixture contract")
+            if name in names:
+                if not path.is_file() or path.stat().st_nlink != 1 or path.stat().st_size > 100_000:
+                    raise ValueError("Expected small, independent fixture files")
+                files[path.relative_to(project).as_posix()] = path.read_bytes()
+    return files
+
+
+def permissions(write):
+    access = '"write"' if write else '"read"'
+    filesystem = ['":workspace_roots" = { "." = ' + access + ', ".agents" = "read" }']
+    if not write:
+        filesystem.extend(f'{json.dumps(path)} = "read"' for path in sorted(
+            {sys.base_prefix, sys.prefix}))
+        filesystem.append('":minimal" = "read"')
+    rules = ", ".join(filesystem)
+    return "permissions.fixture={filesystem={" + rules + "},network={enabled=false}}"
+
+
+def probe(key):
+    if key == "records":
+        inputs = ["", "a", "a\n", "a\r\nb", "\n", "a\n\n", " a \r\n\r\n b ", "a\r\n\r\n"]
+        return (("from records import read_records\n"
+                 f"result = [read_records(text=s) for s in {inputs!r}]"),
+                [[], ["a"], ["a"], ["a", "b"], [""], ["a", ""], [" a ", "", " b "], ["a", ""]])
+    if key in {"replay", "expiry"}:
+        fn, field = ("restore", "tick") if key == "replay" else ("update", "ttl")
+        return (f"""from {key} import {fn}
+from consumer import reset
+state = {{"{field}": 7}}
+try:
+    {fn}(state, -1)
+except ValueError as error:
+    result = [str(error), state.copy()]
+reset(state)
+result.append(state.copy())
+{fn}(state, 3)
+result.append(state)
+""", [f"negative {field}", {field: 7}, {field: 0}, {field: 3}])
+    if key == "decoder":
+        return ("""from decoder import loadState
+try:
+    loadState(data={})
+except ValueError as error:
+    result = [str(error), type(error.__cause__).__name__]
+result.extend(loadState(data={"lastTick": n}) for n in (0, 9))
+""", ["Missing lastTick", "KeyError", {"lastTick": 0}, {"lastTick": 9}])
+    if key == "loader":
+        return ("""from loader import load
+from oracle import reference
+def observe(fn, value):
+    try:
+        return fn(value=value)
+    except ValueError as error:
+        return ['invalid', str(error)]
+result = [observe(load, v) == observe(reference, v) for v in ('', '  x y ', None, 4)]
+""", [True] * 4)
+    if key == "move":
+        return ("""from client import load
+from sdk.decoder import decode
+result = [load(value=' x '), decode(' y ')]""", ["x", "y"])
+    if key == "clock":
+        return ("""import sys
+sys.modules['engine'] = None
+from core import advance
+result = [advance(now_ms=5)]
+del sys.modules['engine']
+from adapter import on_tick
+result.append(on_tick())""", [10, 14])
+    if key == "reject":
+        return ("""from state import State
+state = State()
+try:
+    state.restore(-1)
+except ValueError:
+    result = [state.tick, state.step()]
+state.restore(0)
+result.append(state.step())
+""", [7, 8, 1])
+    raise ValueError(f"No probe for {key}")
+
+
+def run_probe(key, project, executable, env):
+    if sys.platform not in {"win32", "linux", "darwin"}:
+        return "blocked", "No supported local grading sandbox"
+    command = [executable, "sandbox", "-c", permissions(False)]
+    if os.name == "nt":
+        command.extend(["-c", 'windows.sandbox="mxc"'])
+    command.extend(["--permission-profile", "fixture", "--"])
+    code, expected = probe(key)
+    script = ("import sys, json\nsys.path.insert(0, '.')\nprint('started', flush=True)\n"
+              + code + "\nprint(json.dumps(result))")
+    # The submission never runs in the evaluator process or with the user's Codex home
+    home = project.parent / "grader"
+    home.mkdir()
+    env = {**env, "CODEX_HOME": str(home)}
+    outcome = subprocess.run([*command, sys.executable, "-I", "-B", "-S", "-c", script],
+                             cwd=project, env=env, capture_output=True, timeout=30, check=False)
+    lines = outcome.stdout.splitlines()
+    if not lines or lines[0] != b"started":
+        return "blocked", "Read-only grading sandbox or Python runtime unavailable"
+    if outcome.returncode or len(lines) != 2:
+        return "failed", "The fixture failed during the independent Python probe"
+    if json.loads(lines[1]) != expected:
+        return "failed", "Observed behavior differs from the fixture contract"
+    return "passed", "Python probe matched the expected observations"
+
+
+def inspect_edits(case, after):
+    key = case["id"]
+    first = case["edit"][0]
+    text = after[first].decode()
+    if key in {"scores", "priorities"}:
+        if ast.dump(ast.parse(text)) != ast.dump(ast.parse(case["files"][first])):
+            return "Executable code or API documentation changed"
+        if not text.startswith("# SPDX-License-Identifier: MIT\n") or "# fmt: skip" not in text:
+            return "Lost the license or formatter directive"
+        if not re.search(r"(?m)^\s*# .*(?:ID|archiv|tie|order)", text):
+            return "Missing explanation of the tie constraint"
+        if "# Sort rows" in text or "# Return the result" in text:
+            return "Source narration remains"
+    elif key in {"archive", "bridge"}:
+        required = ["CSV", "JSON", "XML", "offline", "request"]
+        required.extend(["8", "snapshots"] if key == "archive" else ["12", "events"])
+        if not all(re.search(rf"\b{word}\b", text, re.IGNORECASE) for word in required):
+            return "Missing a supported format, limit or qualification"
+    elif key in {"ticks", "delays"}:
+        field = first.split(".")[0]
+        signature = rf"constexpr\s+bool\s+valid_{field}\s*\(\s*{field.title()}\s+\w+,\s*int\s+\w+\)"
+        if not re.search(signature + r"\s*\{", text) or not re.search(r"\.\s*value\b", text):
+            return "Expected the public constexpr definition to check the supplied value"
+    elif key == "decoder":
+        helpers = [node for node in ast.parse(text).body if isinstance(node, ast.FunctionDef)
+                   and re.fullmatch(r"_[a-z][a-z_0-9]*", node.name)]
+        if not any(node.returns and all(a.annotation for a in node.args.args) for node in helpers):
+            return "Missing a typed private snake_case helper"
+    elif key in {"records", "reject"}:
+        tests = ast.parse(after[case["edit"][1]])
+        if not any(isinstance(node, ast.Assert) or (
+                isinstance(node, ast.Attribute) and node.attr.startswith("assert"))
+                for node in ast.walk(tests)):
+            return "Missing regression assertions"
+    return ""
+
+
+def grade(case, project, before, result, executable, env):
+    after = snapshot(project)
+    changed = sorted(k for k in before.keys() | after.keys() if before.get(k) != after.get(k))
+    result["modified"] = changed
+    if set(changed) != set(case["edit"] + case.get("remove", [])):
+        return "failed", "Missing edits or changes outside the allowed files"
+    if any(not after.get(name, b"").strip() for name in case["edit"]) or any(
+            name in after for name in case.get("remove", [])):
+        return "failed", "Required output missing or move incomplete"
+    findings = []
+    for name in case["edit"]:
+        content = after[name].decode()
+        findings.extend(hygiene(name, content, {}))
+        findings.extend(prose(name, content))
+    result["findings"] = [asdict(f) for f in findings]
+    if any(f.severity != "review" for f in findings):
+        return "failed", "Correct the reported file diagnostics"
+    issue = inspect_edits(case, after)
+    if issue:
+        return "failed", issue
+    if case["id"] in {"ticks", "delays", "scores", "priorities", "archive", "bridge"}:
+        return "passed", "Static file checks passed"
+    return run_probe(case["id"], project, executable, env)

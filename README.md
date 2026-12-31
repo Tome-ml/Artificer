@@ -45,173 +45,125 @@ the tools configured in the project.
 
 ## Use in Codex
 
-If your client offers the Artificer [plugin](https://developers.openai.com/plugins/),
-install it from the plugin directory for the full collection. For standalone skills, start
-PowerShell in the checkout or extracted ZIP. To share a skill, set `$project` to the project root.
+If your client offers Artificer, install it from the plugin directory. For standalone use,
+open PowerShell in a checkout or extracted ZIP. To share one skill with a project, set
+`$project` to its root.
 
 ```powershell
 $project = 'C:\path\to\your-project'
-$skill = 'engineering'
-$destination = Join-Path $project ".agents\skills\$skill"
-if (Test-Path -LiteralPath $destination) { throw "Already installed at $destination" }
-New-Item -ItemType Directory -Force -Path "$project\.agents\skills" | Out-Null
-Copy-Item -LiteralPath ".\skills\$skill" -Destination $destination -Recurse
+$folder = Join-Path $project '.agents\skills'
+New-Item -ItemType Directory -Path $folder -Force -ErrorAction Stop | Out-Null
+if (Get-ChildItem -LiteralPath $folder -Force | Where-Object Name -EQ 'engineering') {
+    throw 'Compare the existing engineering skill before installing.'
+}
+Copy-Item -LiteralPath '.\skills\engineering' -Destination $folder -Recurse -ErrorAction Stop
 ```
 
-### Install for the current Windows user
+### Develop across Windows projects
 
-For work across repositories, link each skill to a maintained checkout. Use PowerShell
-7.2 or newer from that checkout. Set `$copy = $true` for an independent snapshot or if
-Windows denies link creation. Copying into your profile needs no administrator rights.
+Use a single directory link from PowerShell 7.2 or newer in the maintained checkout.
+[Codex supports linked skill folders](https://developers.openai.com/codex/skills).
+Its [discovery code](https://github.com/openai/codex/blob/cfbdbdcc4a6308425c91e70d30fca332f1bdd530/codex-rs/ext/skills/src/loader/discovery.rs#L85-L98)
+scans nested directories. First check for duplicate installations, including plugins.
 
 ```powershell
 $source = (Resolve-Path -LiteralPath '.\skills' -ErrorAction Stop).Path
-$target = Join-Path $HOME '.agents\skills'
-$copy = $false
-New-Item -ItemType Directory -Path $target -Force -ErrorAction Stop | Out-Null
-$installed = Get-ChildItem -LiteralPath $target -Force
-foreach ($folder in Get-ChildItem -LiteralPath $source -Directory) {
-    $entry = Join-Path $folder.FullName 'SKILL.md'
-    if (-not (Test-Path -LiteralPath $entry -PathType Leaf)) { continue }
-    $path = Join-Path $target $folder.Name
-    $existing = $installed | Where-Object Name -EQ $folder.Name
-    if ($existing) {
-        if ($existing.LinkType -eq 'SymbolicLink' -and
-            $existing.ResolveLinkTarget($true).FullName -eq $folder.FullName) {
-            Write-Output "Already linked at $path"
-        } else {
-            Write-Warning "Conflict at $path. Compare it with $($folder.FullName) first."
-        }
-        continue
-    }
-    if ($copy) {
-        Copy-Item -LiteralPath $folder.FullName -Destination $path -Recurse -ErrorAction Stop
-    } else {
-        try {
-            New-Item -ItemType SymbolicLink -Path $path -Target $folder.FullName -ErrorAction Stop
-        } catch {
-            throw "Cannot link $path. Check link permissions or rerun in copy mode. $_"
-        }
-    }
+$folder = Join-Path $HOME '.agents\skills'
+$link = Join-Path $folder 'artificer'
+New-Item -ItemType Directory -Path $folder -Force -ErrorAction Stop | Out-Null
+$entries = Get-ChildItem -LiteralPath $folder -Force
+$names = (Get-ChildItem -LiteralPath $source -Directory).Name
+if ($entries | Where-Object Name -In $names) { throw 'Review individual skill copies or links.' }
+$current = $entries | Where-Object Name -EQ 'artificer'
+if (-not $current) {
+    New-Item -ItemType SymbolicLink -Path $link -Target $source -ErrorAction Stop
+} elseif ($current.LinkType -eq 'SymbolicLink' -and
+          $current.ResolveLinkTarget($true).FullName -eq $source) {
+    Write-Output "Already linked to $source"
+} else {
+    throw "Conflict at $link. Inspect the existing entry before continuing."
 }
 ```
 
-Linked skills follow checkout edits. Rerun for new folders. Moving or deleting the checkout
-breaks its links. To remove or retarget one, inspect it with `Get-Item -LiteralPath $path`
-after setting `$path` to that link. Confirm its target and remove just the link with
-`Remove-Item -LiteralPath $path` in PowerShell 7. For a copy, compare local edits and move
-that folder outside the skills directory as a backup. Rerun in copy mode to update it.
-Leave other skills in place. Uninstall plugins through the client that installed them.
+Uncommitted edits appear through the link. Moving the checkout breaks it. To remove only
+this link, keep the same variables and confirm its target first.
 
-### How selection works
+```powershell
+$current = Get-Item -LiteralPath $link -Force -ErrorAction Stop
+if ($current.LinkType -ne 'SymbolicLink' -or
+    $current.ResolveLinkTarget($true).FullName -ne $source) { throw 'Unexpected target.' }
+Remove-Item -LiteralPath $link
+```
 
-[Codex scans](https://developers.openai.com/codex/skills) project `.agents/skills` folders
-up to the repository root and `$HOME/.agents/skills` for the current user. Duplicate names
-can appear separately, including copies supplied by plugins. Check for an existing
-installation before adding another. Independent cloud environments need their own setup.
+If Windows denies link creation or your client cannot discover nested skills, use the
+first example with `$project = $HOME` for individual user copies. Back up local edits
+outside the skills directory before replacing a copy. Configure cloud environments separately.
 
-In the CLI, open `/skills` to confirm discovery. If a skill is missing, check the folder
-for `SKILL.md` and restart Codex. Codex can select a relevant skill automatically.
-An entry in the picker shows availability. Look for an invocation or a read of its
-instructions in the session to confirm use. To request it directly, type `$`.
+### Selection
+
+Check `/skills` in a fresh CLI session after adding skills. Seeing files on disk alone
+doesn't confirm discovery. Codex may choose a relevant skill automatically. Confirm use
+from the session's invocation or file-read evidence. Request a skill explicitly with `$`.
 
 ```text
 $engineering Fix read_records dropping the last record when a file lacks a trailing newline.
 ```
 
-Expect a regression case and a report of the checks run. You can combine skills, for
-example `$engineering $verification` for a repair with a specific recovery check.
+Expect a regression case and a report of the checks run. CLI 0.176.0 and later normally
+list names and locations initially. The [CLI guide](https://developers.openai.com/codex/skills#skill-descriptions-in-codex-cli)
+describes adding `omit_skill_descriptions = false` under `[features]` in
+`~/.codex/config.toml` and restarting to include descriptions.
 
-Starting with CLI 0.176.0, the initial list normally includes names and locations only.
-The [CLI skills guide](https://developers.openai.com/codex/skills#skill-descriptions-in-codex-cli)
-documents an optional setting to include descriptions. In a compatible CLI, add it to
-the existing features table in `~/.codex/config.toml` and restart. Other clients may differ.
-
-```toml
-[features]
-omit_skill_descriptions = false
-```
-
-Codex reads [global instructions](https://developers.openai.com/codex/guides/agents-md)
-from its home (normally `~/.codex/AGENTS.md`) and applies project instructions down to
-the working directory. Closer instructions take precedence. A Tome.ml project can use
-this short `AGENTS.md` entry.
+[Global instructions](https://developers.openai.com/codex/guides/agents-md) normally live in
+`~/.codex/AGENTS.md`. More specific project instructions take precedence. For example,
 
 ```text
-Select relevant Artificer skills automatically. Follow this repository's requirements
-and use the conventions in maintained code for new work. Prepare regression coverage
-as you edit. Run checks only during final verification. Write concise technical prose
-and remove rhetorical triads while preserving necessary lists.
+Select relevant Artificer skills automatically. Follow local project requirements and
+maintained code conventions. Run checks only in final verification. Write concise
+technical prose and remove rhetorical triads while preserving necessary lists.
 ```
 
 ## Check and package
 
-From the source repository, use a Python 3.10 or newer virtual environment. CI uses Python 3.12.
+The optional tools require the source checkout and a Python 3.10+ virtual environment.
+CI uses Python 3.12. From the checkout, pass a project path to inspect another repository.
 
 ```powershell
 python -m pip install -r requirements-dev.txt
+python scripts/check_prose.py README.md
+python scripts/check_standards.py
+python scripts/check_standards.py '..\another project' --tool ruff --json
 python scripts/validate.py
 python -m unittest discover -s tests -v
 python scripts/package.py
 ```
 
-Validation checks the manifest, local links and skill files. It checks scenario structure
-and reports the SHA-256 digest of the distribution inputs. Review each skill against
-both tasks in [its scenario pair](tests/scenarios.json) to assess the wording and scope.
+Standards checks include prose. They inspect maintained text for whitespace and encoding
+issues, check local Markdown links and flag ambiguous paths. Git supplies tracked and
+nonignored files. Outside Git, discovery skips common dependency and build folders.
+EditorConfig support covers common filename patterns and basic text settings.
+Review indentation and private Python names against the project's conventions.
 
-Packaging writes `dist/artificer-<version>.zip` and a matching `.zip.sha256` file. This checksum
-covers the entire ZIP, including the generated installation guide. The guide lists the files
-covered by the source digest.
+Prose checks cover Markdown and the descriptions of skills and plugins. In Python they
+read comments and docstrings, plus literal exception messages. Other source coverage
+is limited to full-line comments with recognized prefixes. The checker flags likely
+rhetorical triads, including repeated sentence openings. It also looks for stock
+introductions and artificial contrasts. These heuristics can miss paraphrases or flag
+necessary lists. Review notices call for a reader's judgment.
+Exit 1 indicates violations. Exit 2 means checks were blocked. Review notices alone exit 0.
 
-## Evaluate behavior
+External tools run only with `--tool NAME` or `--require NAME` (block if unavailable).
+Use trusted executables on PATH with the project's pinned versions. See `--help` for names.
+Run Clippy, clang-tidy and PSScriptAnalyzer through the project's own trusted workflow.
+The checker reports these as unsupported because they can require build or script execution.
 
-Use the same environment. Listing and previewing tasks make no model calls.
-
-```powershell
-python scripts/evaluate.py
-python scripts/evaluate.py engineering
-python scripts/evaluate.py engineering.nearby --explicit
-python scripts/evaluate.py all --json
-```
-
-A skill selects its pair. Use `.positive` or `.nearby` to select one request. For manual
-evaluation, add `--record --json` and redirect stdout to a temporary file. Start a fresh
-disposable project with only the Artificer skills available. Send just the displayed
-request, keeping the label and checks private. Repeat with `--explicit` in a new session.
-Record what you observed for each run, including the model and any inherited guidance.
-
-For a live response, set `$model` to an authorized model ID from your ChatGPT Codex account.
-This uses your allowance. Review the response on stderr and enter only sanitized observations.
-Keep stderr out of saved reports.
-
-```powershell
-python scripts/evaluate.py publication.positive --codex $model --record --json
-```
-
-The native [Codex CLI](https://developers.openai.com/codex/cli/reference) runs once per
-request with a temporary copy of the skills. It uses your existing ChatGPT sign-in
-and sends the request and available skill context to OpenAI. It ignores the user
-`config.toml` for `exec`. Shell access and delegation are disabled. This limits implicit
-skill reads on some versions. Use the manual procedure for tasks requiring execution
-or if CLI access is unavailable. Never start another agent or the evaluator inside a session.
-
-Record selection only with direct evidence. Leave it unobserved otherwise. Judge the
-work against every check, including any conflicts from other skills. A response alone
-requires human review. Compare `audit.nearby` with `simplification.nearby` across fresh
-projects for validation order and API compatibility. Compare `release.nearby` with
-`publication.positive` for accuracy and editing judgment. Wording can differ.
-
-For a baseline, repeat the implicit request without Artificer in an isolated profile
-only if already available. Keep the model and settings fixed. Record normal Tome.ml
-sessions separately. Global guidance or other installed skills can explain a good result.
-Leave causal comparisons unverified if you cannot isolate them.
-
-Exit 0 means the listing succeeded or all tasks passed review. Blocked runs and input errors exit 2,
-observed failures exit 1, and other incomplete work (including previews) exits 3.
+Use the [evaluation guide](tests/README.md) for separate live runs and fixture comparisons.
+Validation reports a digest of the package inputs. The checksum beside
+`dist/artificer-<version>.zip` covers the full archive including the generated guide.
 
 ## Releases
 
-Set the version in [plugin.json](plugin.json). The [workflow](.github/workflows/release.yml)
+Set the version in [plugin.json](plugin.json). The [CI workflow](.github/workflows/ci.yml)
 runs deterministic checks on Windows and Linux for pull requests and pushes to `main`.
 Linux compares two builds. Only a successful push run on `main` can publish. The publishing
 job verifies the transferred ZIP against the original checksum and manifest before

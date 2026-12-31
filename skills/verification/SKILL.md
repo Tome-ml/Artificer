@@ -24,6 +24,9 @@ the same check after reset or restore. Use real historical formats to test compa
 
 Follow required project checks in the established environment with the pinned tools. Match
 additional checks to the consequences of failure. A corrected link may need only a link check.
+Separate confirmed violations from advisory findings. Report unavailable required tools as
+blocked. For agent evaluations, verify the resulting files against independent expectations
+and record skill selection only when you can observe it.
 
 - Run applicable formatting checks, lint, static analysis, unit tests and integration suites.
   When practical, reproduce the defect on the baseline and run the same case against the fix.

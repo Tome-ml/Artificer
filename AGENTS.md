@@ -37,6 +37,12 @@ inventory and add a realistic request with a nearby counterexample in `tests/sce
 Review the description against both tasks. Supply self-contained requests and observable
 checks for each. Keep grading criteria out of the prompt. Run live evaluations only when
 requested, separately from deterministic tests. Record selection apart from task quality.
+Keep writable fixtures small and their independent checks outside the submitted files.
+Follow the [evaluation guide](tests/README.md) for paired runs.
+
+Run `scripts/check_standards.py` from this checkout in final verification. It includes
+prose checks. Give new rules a failing example and a legitimate counterexample. Keep
+contextual findings advisory and external tools opt-in. Never rewrite a target project.
 
 Unless explicitly directed otherwise, defer executable checks to final verification.
 The [check and package instructions](README.md#check-and-package) cover the manifest and

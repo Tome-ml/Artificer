@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "artificer",
-  "version": "0.2.1",
-  "description": "Software engineering and experimental research skills for coding agents.",
+  "version": "0.3.0",
+  "description": "Portable skills for applying engineering standards and evaluating experimental research.",
   "author": {
     "name": "Tome.ml"
   },
@@ -11,7 +11,7 @@
       "interface": {
         "displayName": "Artificer",
         "shortDescription": "Engineering and research",
-        "longDescription": "Artificer helps coding agents follow shared conventions when changing software or checking a release. Its research skills cover study design and the interpretation of model evaluations and simulations.",
+        "longDescription": "Artificer helps coding agents apply project conventions and distinguish automated checks from engineering judgment. Its research skills cover study design and the interpretation of model evaluations and simulations.",
         "developerName": "Tome.ml",
         "websiteURL": "https://tome.ml",
         "composerIcon": "./assets/icon.png",

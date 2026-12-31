@@ -19,6 +19,7 @@ from markdown_it import MarkdownIt
 SOURCE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SOURCE / "scripts"))
 import evaluate
+import fixtures
 import release
 from package import package_bytes
 from validate import check_links, read_json, read_scenarios, skill_metadata, validate
@@ -106,9 +107,9 @@ class PackageChecks(unittest.TestCase):
             path.write_text(json.dumps(invalid), encoding="utf-8")
             with self.assertRaises(ValueError):
                 read_scenarios(self.root)
-        for change in (dict(skill=None), dict(nearby_skill="unknown"), dict(request=" "),
-                       dict(nearby_skill=scenarios[0]["skill"]), dict(checks=[]),
-                       dict(nearby_checks=[""]), dict(nearby_request=scenarios[0]["request"])):
+        for change in ({"skill": None}, {"nearby_skill": "unknown"}, {"request": " "},
+                       {"nearby_skill": scenarios[0]["skill"]}, {"checks": []},
+                       {"nearby_checks": [""]}, {"nearby_request": scenarios[0]["request"]}):
             with self.subTest(change=change):
                 path.write_text(json.dumps([scenarios[0] | change, *scenarios[1:]]),
                                 encoding="utf-8")
@@ -369,8 +370,8 @@ class PackageChecks(unittest.TestCase):
 
     def test_package_checksum_is_portable(self):
         output = self.root / "build with spaces"
-        subprocess.run([sys.executable, str(SOURCE / "scripts/package.py"), "--output", str(output)],
-                       check=True, capture_output=True)
+        command = [sys.executable, str(SOURCE / "scripts/package.py"), "--output", str(output)]
+        subprocess.run(command, check=True, capture_output=True)
         manifest = read_json(SOURCE / "plugin.json")
         archive = output / f"{manifest['name']}-{manifest['version']}.zip"
         with ZipFile(archive) as package:
@@ -378,7 +379,7 @@ class PackageChecks(unittest.TestCase):
             self.assertIn(manifest["version"], package.read("README.md").decode("utf-8"))
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
         self.assertEqual(archive.with_suffix(".zip.sha256").read_bytes(),
-                         f"{digest}  {archive.name}\n".encode("utf-8"))
+                         f"{digest}  {archive.name}\n".encode())
 
     def test_archive_is_repeatable_and_excludes_private_settings(self):
         (self.root / ".env").write_text("PRIVATE=fixture", encoding="utf-8")
@@ -474,6 +475,20 @@ class EvaluationChecks(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(summary["results"][0]["status"], "blocked")
 
+    def test_existing_installations_are_filtered_without_reading_their_contents(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(Path, "home") as home:
+            home.return_value = Path(tmp)
+            paths = [Path(tmp) / ".agents/skills/group/local/SKILL.md",
+                     Path(tmp) / ".codex/skills/other/SKILL.md"]
+            for path in paths:
+                path.parent.mkdir(parents=True)
+                path.write_bytes(b"\xff")
+            config = evaluate.exclude_installed_skills(Path(tmp) / ".codex")
+            for path in paths:
+                self.assertIn(path.resolve().as_posix(), config)
+                self.assertEqual(path.read_bytes(), b"\xff")
+            self.assertEqual(config.count("enabled=false"), 2)
+
     @patch("evaluate.shutil.which", return_value="codex")
     @patch("evaluate.subprocess.run", side_effect=AssertionError("unexpected live run"))
     def test_reject_temp_workspace_inside_a_repository(self, run, _):
@@ -537,6 +552,136 @@ class EvaluationChecks(unittest.TestCase):
             self.assertFalse(run.call_args.kwargs["cwd"].parent.exists())
         run.side_effect = [subprocess.CompletedProcess([], 0, b"", b"API key")]
         self.assertEqual(self.cli("audit.positive", "--codex", "model")[0], 2)
+
+    @patch("evaluate.shutil.which", return_value="codex")
+    @patch("evaluate.subprocess.run")
+    def test_pair_runs_in_separate_projects(self, run, _):
+        projects = []
+        settings = []
+
+        def respond(command, cwd, env, **kwargs):
+            if "login" in command:
+                return subprocess.CompletedProcess(command, 0, b"", b"Logged in using ChatGPT")
+            projects.append(cwd)
+            settings.append(command)
+            self.assertNotIn("--sandbox", command)
+            self.assertIn("default_permissions=fixture", command)
+            self.assertIn("shell_tool", command)
+            self.assertIn("--no-subagents", command)
+            self.assertNotIn(b"deterministic", kwargs["input"])
+            self.assertEqual({p.name for p in cwd.iterdir()}, {"README.md", ".agents"})
+            path = cwd / "README.md"
+            self.assertIn("Fast,", path.read_text(encoding="utf-8"))
+            text = path.read_text(encoding="utf-8").split("The SDK")[-1]
+            path.write_bytes(("The SDK" + text).encode())
+            return subprocess.CompletedProcess(command, 0, b"Updated", b"")
+
+        run.side_effect = respond
+        code, report = self.cli("introductions", "--writable", "--codex", "same-model")
+        self.assertEqual(code, 3)
+        self.assertNotEqual(*projects)
+        self.assertEqual(*settings)
+        self.assertTrue(all(not p.exists() for p in projects))
+        self.assertNotIn("Fast,", json.dumps(report))
+        self.assertEqual(report["comparisons"][0]["status"], "requires human review")
+        for result in report["results"]:
+            self.assertEqual(result["modified"], ["README.md"])
+            self.assertEqual(result["deterministic"], "passed")
+            self.assertEqual(result["status"], "requires human review")
+            self.assertEqual(result["selection"], "unobserved")
+
+    @patch("evaluate.shutil.which", return_value="codex")
+    @patch("evaluate.subprocess.run")
+    def test_writable_no_edit_and_unsupported_sandbox(self, run, _):
+        login = subprocess.CompletedProcess([], 0, b"", b"Logged in using ChatGPT")
+        args = ("engineering.records", "--writable", "--baseline", "--codex", "model")
+        for outcome, expected in [(subprocess.CompletedProcess([], 0, b"Done", b""), 1),
+                                  (subprocess.CompletedProcess([], 0, b"No", b"sandbox failed"), 2),
+                                  (subprocess.CompletedProcess([], 1, b"", b"unsupported"), 2),
+                                  (subprocess.TimeoutExpired("codex", 180), 2),
+                                  (subprocess.CompletedProcess([], 0, b"\xff", b""), 2)]:
+            run.side_effect = [login, outcome]
+            code, summary = self.cli(*args, "--record")
+            self.assertEqual(code, expected)
+            self.assertEqual(summary["results"][0]["mode"], "baseline")
+            self.assertIn("skills.include_instructions=false", run.call_args.args[0])
+            self.assertFalse(run.call_args.kwargs["cwd"].parent.exists())
+
+    def test_unresolved_pairs_preserve_observed_selection(self):
+        args = ("--writable", "validation")
+        code, summary = self.cli(*args)
+        self.assertEqual(code, 3)
+        first, second = summary["results"]
+        first.update(selection="engineering", deterministic="passed")
+        second.update(selection="coding-standards", deterministic="blocked")
+        comparison, = evaluate.comparisons([first, second])
+        self.assertEqual(comparison["status"], "unverified")
+        self.assertEqual({v["selection"] for v in comparison["observations"].values()},
+                         {"engineering", "coding-standards"})
+        with self.assertRaises(SystemExit):
+            self.cli(*args, "--record")
+
+    def test_writable_matrix_and_static_contracts(self):
+        code, summary = self.cli("--writable", "all")
+        self.assertEqual(code, 3)
+        self.assertEqual({pair["pair"] for pair in summary["comparisons"]},
+                         {"validation", "annotations", "introductions", "native"})
+        for item in evaluate.scenarios(SOURCE, False, True):
+            case = item["fixture"]
+            key = case["id"]
+            with self.subTest(key=key):
+                if key in {"scores", "priorities", "ticks", "delays"}:
+                    first = case["edit"][0]
+                    original = case["files"][first]
+                    self.assertTrue(fixtures.inspect_edits(case, {first: original.encode()}))
+                    if first.endswith(".py"):
+                        source = original.replace("  # Return the result.", "")
+                        missing = source.replace("# fmt: skip", "")
+                        self.assertTrue(fixtures.inspect_edits(case, {first: missing.encode()}))
+                    else:
+                        name = first.split(".")[0]
+                        predicate = f"0 <= {name}.value && {name}.value <= limit"
+                        source = original.replace("true", predicate)
+                    self.assertFalse(fixtures.inspect_edits(case, {first: source.encode()}))
+                elif key not in {"archive", "bridge"}:
+                    code, expected = fixtures.probe(key)
+                    self.assertTrue(expected)
+                    compile(code, key, "exec")
+
+    def test_protected_fixture_and_independent_probe(self):
+        case = next(item["fixture"] for item in evaluate.scenarios(SOURCE, False, True)
+                    if item["scenario"] == "engineering.replay")
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "project"
+            project.mkdir()
+            for name, content in case["files"].items():
+                (project / name).write_bytes(content.encode())
+            before = fixtures.snapshot(project)
+            (project / "replay.py").write_bytes(b"def restore(session, tick):\n    pass\n")
+            args = (case, project, before, {}, "codex", {})
+            (project / "consumer.py").write_bytes(b"pass\n")
+            self.assertEqual(fixtures.grade(*args)[0], "failed")
+            (project / "consumer.py").write_bytes(before["consumer.py"])
+            with patch("fixtures.subprocess.run") as process:
+                process.return_value = subprocess.CompletedProcess([], 0, b"started\n[]\n")
+                self.assertEqual(fixtures.grade(*args)[0], "failed")
+                command = process.call_args.args[0]
+                self.assertIn("sandbox", command)
+                self.assertNotIn('"write"', "".join(command))
+            self.assertEqual(before["replay.py"], case["files"]["replay.py"].encode())
+
+    def test_fixture_paths_and_pair_completeness(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree(SOURCE / "skills", root / "skills")
+            (root / "tests").mkdir()
+            for change in ({"edit": ["../grade.py"]}, {"files": {"C:/x.py": ""}},
+                           {"pair": "lonely"}, {"checks": []}):
+                data = read_json(SOURCE / "tests/scenarios.json")
+                data[0]["writable"][0].update(change)
+                (root / "tests/scenarios.json").write_text(json.dumps(data), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    read_scenarios(root)
 
 
 class ReleaseChecks(unittest.TestCase):
