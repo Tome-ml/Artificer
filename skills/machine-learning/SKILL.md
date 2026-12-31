@@ -9,6 +9,10 @@ Define the target and the cost of a mistake at the moment a prediction or action
 To judge whether model complexity helps, compare with a simple baseline such as a fixed
 rule or the last observation.
 
+Describe what updates from experience and when. Distinguish learned parameters from
+handwritten rules and stored history. Tie any claim of adaptation to observed changes
+under a controlled comparison.
+
 ## What was knowable at prediction time?
 
 Trace real examples from collection to label, checking coverage and label quality. Look for

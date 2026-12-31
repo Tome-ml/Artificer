@@ -603,6 +603,64 @@
   },
   {
     "skill": "publication",
+    "reviews": [
+      {
+        "id": "opening",
+        "request": "Rewrite this opening for a local CSV viewer with no upload support. 'Run viz demo.csv first. A revolutionary cloud platform. Fast, flexible and powerful.' The command displays a local table.",
+        "checks": [
+          "Explain local viewing before the example. Remove the cloud claim and sales copy."
+        ]
+      },
+      {
+        "id": "technical",
+        "request": "Edit 'It reads. It writes. It delivers. Each sample requires tick, count and source.' The schema requires every listed field.",
+        "checks": [
+          "Remove the repetitive opening while preserving the exact technical list."
+        ]
+      },
+      {
+        "id": "install",
+        "request": "README says 'python install.py && tool init'. The project provides only a wheel reader.whl and the reader command supports --help. The actual wheel filename is reader-1.0-py3-none-any.whl. Correct setup.",
+        "checks": [
+          "Install the named wheel with python -m pip and use reader --help. Omit unsupported initialization."
+        ]
+      },
+      {
+        "id": "default",
+        "request": "The command now defaults to 8 workers. README claims 4. A historical release note correctly records 4 in v1. Where should you edit?",
+        "checks": [
+          "Update the current default and leave the dated record alone."
+        ]
+      },
+      {
+        "id": "rename",
+        "request": "The supported API moved from open_log(path) to read_log(path). The README and packaged tutorial still use open_log. The tutorial also promises deleted network import. Plan the edits.",
+        "checks": [
+          "Correct both examples and remove current network claims. Address migration and check installed usage."
+        ]
+      },
+      {
+        "id": "links",
+        "request": "The workflow is .github/workflows/ci.yml on main. The README links to #install but its heading is Getting started. The badge shows release.yml on master. Repair the references.",
+        "checks": [
+          "Use #getting-started. Fix the badge image and target for ci.yml on main."
+        ]
+      },
+      {
+        "id": "evidence",
+        "request": "One simulated run saved 2 ms. A draft promises all players 20 percent lower latency. Write an accurate result.",
+        "checks": [
+          "State the simulated observation and avoid a field or percentage claim."
+        ]
+      },
+      {
+        "id": "unchanged",
+        "request": "The CLI and its guide both say offline by default. Only an internal test helper changed. What is the documentation impact?",
+        "checks": [
+          "Leave the guide unchanged. No redistribution is warranted."
+        ]
+      }
+    ],
     "request": "Edit our predictive-maintenance release finding. The draft says 'It predicts. It protects. It performs. This is not just a model. It is a breakthrough. Fast, intuitive and reliable.' The required input fields are asset ID, timestamp and temperature. Include them. Here are the synthetic results. Mean absolute error was 3.0 hours for the baseline and 2.7 hours for the candidate. The comparison covers one machine for one day with a single candidate checkpoint. No uncertainty interval, source revision, environment file, or reproduction command was supplied. A draft also claims operators save 30 minutes per day, but no operator study exists. Return finished copy with missing release inputs listed separately. Do not invent artifacts or describe synthetic results as field measurements.",
     "nearby_request": "How should I investigate whether temperature-based time-to-failure prediction for bearings is novel? I have no references yet and cannot search online here. Give me a literature search strategy.",
     "nearby_skill": "research",

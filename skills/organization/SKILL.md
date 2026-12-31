@@ -22,6 +22,11 @@ Keep fixtures with the tests that use them. Runnable examples should use the pub
 Exclude contributor scripts and build tools from shipped code. Link from the introduction
 to the maintained document for each topic.
 
+Keep setup for users in the README. Separate contributor instructions when development
+needs its own setup. Put agent rules in the project's instruction file and keep reporting
+procedures in the security policy. Extend an existing guide before adding a documentation
+tree. Give each procedure a single maintained home.
+
 The evaluation code belongs with its protocol and provenance. Distinguish tracked reports
 from raw data and keep disposable output and release archives outside maintained source.
 

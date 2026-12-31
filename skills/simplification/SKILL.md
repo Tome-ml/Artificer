@@ -18,6 +18,9 @@ before removing a dependency. Dynamic imports and registration can hide uses, es
 in build scripts or on optional platforms. Public names may have external callers. Remove
 stale documentation along with the behavior it described.
 
+When instructions repeat, keep the complete procedure near its owner and link to it.
+Check standalone distributions before removing context a reader would otherwise lose.
+
 Inline a pass-through function if it adds no meaning. Keep it when it preserves an API,
 translates errors, isolates a dependency or provides an extension point in use.
 
