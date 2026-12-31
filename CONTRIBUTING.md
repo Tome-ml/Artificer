@@ -1,9 +1,8 @@
 # Contributing to Artificer
 
-Work from a trusted checkout. Keep each change focused on one outcome. Read the
-[skill format and testing policy](AGENTS.md) before editing. Include relevant scenarios
-and user instructions with the implementation. Review the diff against the
-[commit rules](README.md#check-commits).
+Use a trusted checkout. Follow the [skill format](AGENTS.md#write-a-standalone-skill)
+and [commit rules](README.md#check-commits). Include scenarios and user guidance with
+each change.
 
 ## Develop across Windows projects
 
@@ -41,93 +40,75 @@ if ($current.LinkType -ne 'SymbolicLink' -or
 Remove-Item -LiteralPath $link
 ```
 
-If Windows denies link creation or your client cannot discover nested skills, use the
-[standalone example](README.md#use-in-codex) with `$project = $HOME`. Back up local edits
-outside the skills directory before replacing a copy. Configure cloud environments separately.
-
-[Global instructions](https://developers.openai.com/codex/guides/agents-md) normally live in
-`~/.codex/AGENTS.md`. More specific project instructions take precedence.
-See [selection](README.md#selection) for a project default.
+If links or nested skills are unavailable, use the [standalone setup](README.md#use-in-codex)
+with `$project = $HOME`. Configure cloud environments separately.
+[Project defaults](README.md#selection) take precedence over
+[global instructions](https://developers.openai.com/codex/guides/agents-md) in `~/.codex/AGENTS.md`.
 
 ## Check and package
 
-The optional tools require the source checkout and a Python 3.10+ virtual environment.
-CI uses Python 3.12. Activate the environment at the repository root. Install dependencies
-before editing. Run checks only in final verification.
+Activate a Python 3.10+ virtual environment at the checkout root (CI uses 3.12).
+Install dependencies before editing. Reserve checks and packaging for final verification.
 
 ```powershell
 python -m pip install -r requirements-dev.txt
-python scripts/check_prose.py README.md
 python scripts/check_standards.py
 python scripts/validate.py
 python -m unittest discover -s tests -v
 python scripts/package.py
 ```
 
-Validation checks the sole root README for skill references and linked badges offline.
-The release badge tracks GitHub's latest stable publication, which can lag behind
-`plugin.json`. Keep the CI badge on main and preserve the monochrome flat-square style.
-Validation compares simple Python command examples with literal argparse declarations.
-Review combinations and run the examples separately. Standards checks include prose and
-local Markdown links, including common heading anchors and HTML images. External URLs
-need a separate check.
-The checker also flags whitespace errors and ambiguous paths. Git supplies tracked and
-nonignored files. Outside Git, discovery skips common dependency and build folders.
-EditorConfig support covers common filename patterns and basic text settings.
-Review indentation and private Python names against the project's conventions.
+`check_standards.py` includes prose and local Markdown links. Review flagged passages
+in context, especially technical lists. Exit 1 indicates violations and 2 means checks
+were blocked. Advisory notices alone exit 0. Check external URLs separately.
 
-Prose checks cover Markdown and the descriptions of skills and plugins. In Python they
-read comments and docstrings, plus literal exception messages. Other source coverage
-is limited to full-line comments with recognized prefixes. The checker flags likely
-rhetorical triads, including repeated sentence openings. It also looks for stock
-introductions and artificial contrasts. These heuristics can miss paraphrases or flag
-necessary lists. Review notices require reading the passage in context. Preserve technical
-terms and deliberate repetition. A null byte in source text is a file error.
-Exit 1 indicates violations. Exit 2 means checks were blocked. Review notices alone exit 0.
+For prose alone, run `python scripts/check_prose.py README.md`. Coverage includes
+Markdown and plugin descriptions, Python comments, docstrings and literal exceptions.
+Other source checks cover recognized full-line comments only. Review indentation and
+private names manually where EditorConfig or language checks fall short.
 
-To inspect another project pass its root to `scripts/check_standards.py`. Add `--json`
-for machine-readable results. External tools run only with `--tool NAME` or `--require NAME`
-(block if unavailable).
-Use trusted executables on PATH with the project's pinned versions. See `--help` for names.
-Run Clippy, clang-tidy and PSScriptAnalyzer through the project's own trusted workflow.
-The checker reports these as unsupported because they can require build or script execution.
+For another checkout, pass its root and optionally `--json`. Git supplies tracked and
+nonignored files. Outside Git, discovery skips common build and dependency directories.
+Use `--tool NAME` for optional tools or `--require NAME` to block if unavailable.
+Use trusted, pinned executables on PATH. Run Clippy, clang-tidy and PSScriptAnalyzer
+through the project's own workflow.
 
-Validation reports a digest of the package inputs. The checksum beside
-`dist/artificer-<version>.zip` covers the full archive including the generated guide.
-Keep distributed text in LF form so Git checkout settings cannot change the digest.
-When changing the package allowlist, review `.gitattributes` as well.
+`validate.py` checks skill links and badges offline. Keep the CI badge on `main` and
+the release badge on the latest stable publication, which can lag behind `plugin.json`.
+Run examples separately. Validation compares simple Python commands with literal
+argparse declarations only.
+
+The validation digest covers [package inputs](scripts/validate.py). The checksum beside
+`dist/artificer-<version>.zip` includes the generated guide too. Keep distributed text
+in LF form and update `.gitattributes` with the package allowlist.
 
 ## Evaluate agent behavior
 
-[Scenarios](tests/scenarios.json) pair each skill with a neighboring task. Keep requests
-self-contained and checks private. Preview cases without starting a model.
+[Scenarios](tests/scenarios.json) pair each skill with a neighboring task. List cases
+without a target. Select a skill, case, pair or `all` to preview requests offline.
 
 ```powershell
 python scripts/evaluate.py
-python scripts/evaluate.py engineering
 python scripts/evaluate.py engineering.nearby --explicit
 python scripts/evaluate.py all --json
-python scripts/evaluate.py --writable
 python scripts/evaluate.py --writable validation
 python scripts/evaluate.py --reviews engineering.index
 ```
 
-For manual review, add `--record`. Send only the request to a fresh session in a disposable
-project. Record the model and environment differences in the review note. Most decision cases
-(`--reviews`) assess responses. The Git exercises require supervised execution.
+For manual response reviews, add `--record`. Give a fresh disposable session only the
+request and indicated skills. Keep grading checks private. Note the model and environment.
 
-Run `python scripts/evaluate.py --reviews engineering.incremental --record` for a disposable
-repository without remotes. Use `engineering.standing` for project permission or
-`engineering.uncommitted` for edits without staging. In a separate authorized session,
-show the agent only the request and fixture. Supply the skill under review from outside
-the fixture. Let a trusted operator apply one observed edit or local Git operation at a
-time. Keep setup and Git configuration intact. Enter `next` after every operation, including
-each commit, then `finish` at completion. Never batch actions. Reject an incomplete trace.
+Git cases require supervision. Run
+`python scripts/evaluate.py --reviews engineering.incremental --record` for a repository
+without remotes. Substitute `engineering.standing` for project permission or
+`engineering.uncommitted` for unstaged edits. In a separate authorized session, supply
+the skill outside the fixture. Preserve setup and Git configuration. A trusted operator
+applies one observed edit or Git operation at a time. Enter `next` after each, including
+each commit, then `finish`. Reject incomplete traces.
 
-The observer checks actual patch contents and both user edits at each boundary. Review the
-session for subject accuracy and test timing before grading. History alone cannot establish
-edit order. CI exercises controlled operations, including retrospective splitting. The
-shell-disabled live runner blocks these cases.
+The observer checks patches and both user edits at each boundary. Review the session for
+subject accuracy and test timing. History alone cannot establish edit order. The live
+runner blocks Git cases.
 
 ### Live runs
 
@@ -141,28 +122,23 @@ python scripts/evaluate.py --writable engineering.records --codex $model --expli
 python scripts/evaluate.py --writable validation --codex $model --record --json
 ```
 
-Response runs are read-only. Each writable fixture uses a fresh project with protected skills.
-Use a CLI with named permission profiles and direct patching (MXC on Windows). Shell tools
-and delegation stay disabled. Record missing capabilities as blocked.
+Responses are read-only. Writable cases need direct patching (MXC on Windows) and
+named permission profiles. Keep shell tools and delegation disabled. Record missing
+capabilities as blocked. Each case protects installed skills in a fresh project.
+To retain files, use `--keep` with a new directory outside the checkout. Treat submissions
+as untrusted. With `--json`, share only sanitized stdout and keep stderr private.
 
-An empty `edit` list requires a byte-identical result. Only a move can specify removals.
-To check stability, add `--repeat` to one live writable cleanup such as `comments.scores`.
-This authorizes a second model call on the first submission in a fresh project after
-successful file checks. Review the original result separately for correctness.
+The evaluator compares every file with its original bytes, including line endings.
+An empty `edit` list permits no changes. Only moves allow removals. Review reported
+line counts and unexpected paths alongside prose and formatting checks. Python probes
+run in a separate read-only sandbox without networking. Inspect assertions and C++
+boundary behavior manually. Static checks cannot establish compiler compatibility.
 
-The parent compares every file with the original snapshot and checks edited files for prose
-and formatting. Reports list changes outside the fixture contract and count added and removed
-lines, including line ending changes. With `--record`, judge unnecessary edits within allowed
-files against the request. Record constraint violations and regression outcomes separately.
-Leave unknown counts blank. A recorded violation, unnecessary edit or failed regression
-prevents a passing grade. Python probes run in a separate read-only Codex sandbox
-without networking.
-Review the meaning of test assertions and C++ boundary behavior yourself. Static declaration
-checks cannot establish compiler compatibility.
-
-Temporary projects are removed even on failure. Use `--keep` with a new directory outside the
-checkout to retain fixture files. Treat submissions as untrusted code. With `--json`, stdout
-contains the report. Keep stderr private and sanitize review notes.
+With `--record`, grade unnecessary edits within allowed files separately from constraint
+violations and regressions. Any of these prevents a pass. Leave unknown counts blank.
+For one writable cleanup such as `comments.scores`, `--repeat` authorizes a second model
+call on the result in a fresh project after file checks pass. Grade the first submission
+independently.
 
 The report measures elapsed seconds around the CLI process, excluding sign-in and grading.
 The [Codex event definitions](https://github.com/openai/codex/blob/cfbdbdcc4a6308425c91e70d30fca332f1bdd530/codex-rs/exec/src/exec_events.rs)
@@ -175,61 +151,49 @@ total file access or subscription savings.
 
 ### Compare independent sessions
 
-Compare the writable pairs `validation` (Python), `native` (C++), `annotations` and
-`introductions`. Check validation before mutation and the C++ predicates. Compare public
-error behavior and the explanations retained in each project's terminology.
+Use the writable pairs `validation` (Python), `native` (C++), `annotations` and
+`introductions`. Check validation before mutation, C++ predicates and public errors.
+Judge retained explanations in each project's terminology.
 
-From one fixed evaluator checkout compare the default candidate with `--baseline` (control
-without skills) and `--archive v0.4.0` (skills from a trusted local Git revision). For example,
-`python scripts/evaluate.py audit.positive --archive v0.4.0 --json` previews the selection.
-Only the standalone instructions change. Archive code never runs. For manual runs supply
-the indicated skills yourself. Use `--explicit` separately since it changes the prompt.
+Use one evaluator revision to compare the candidate with `--baseline` (no skills) and
+`--archive v0.4.0` (skills only from a trusted local revision). Preview with
+`python scripts/evaluate.py audit.positive --archive v0.4.0 --json`. Test `--explicit`
+separately because it changes the prompt. Verify actual discovery despite user skill
+filters and disabled project instructions. Managed settings can affect context.
 
-Match the scenario, prompt digest, evaluator revision, permissions, CLI and model settings.
-Use a clean checkout and record the actual environment. Rotate condition order across fresh
-sessions and report variation and failures. Compare task quality before interpreting usage.
-A single comparison is exploratory. The evaluator filters user skills by path and disables
-project instructions. Check actual discovery since managed settings can affect context.
+Match prompt digest, scenario, permissions, CLI and model settings. Record the environment
+and rotate conditions across clean sessions. Report variation and failures. One comparison
+is exploratory. Grade task quality before comparing usage. Describing a missing edit fails.
+Count selection only from invocations or reads. Test order also requires event evidence.
 
-Inspect each check before marking success. A response describing a missing edit fails.
-Record selection only from observed invocations or reads. Leave it unobserved for self-reports.
-Test order also needs event evidence.
-
-Listing or fully reviewed success exits 0. Failure exits 1, blocked execution or invalid input
-exits 2 and incomplete assessment (including pair review) exits 3. Distinguish skipped cases
-from unverified work. CI makes no model calls.
+Listing or fully reviewed success exits 0. Failure exits 1, blocked or invalid input exits 2
+and incomplete assessment (including pair review) exits 3. Distinguish skipped cases from
+unverified work. CI makes no model calls.
 
 ## Releases
 
-Only [plugin.json](plugin.json) sets Artificer's version. Compare all changes on this
-release line with the last confirmed publication. Check GitHub drafts and tags separately.
-Use the [release skill](skills/release/SKILL.md) to judge consumer impact. For example,
-while preparing 0.5.0 from published 0.4.0, support for incremental local commits counts
-as a new skill capability. Substitute the confirmed publication and reviewed impacts for
-your release line. A tag for the target stops preparation.
+Only [plugin.json](plugin.json) sets the version. Assess [consumer impact](skills/release/SKILL.md)
+since the last confirmed final publication on this line, even with a patch in preparation.
+Check GitHub drafts and tags separately. A target tag stops preparation. Substitute your
+baseline and impacts in this example.
 
 ```powershell
 python scripts/version.py --published 0.4.0 skill-feature
 ```
 
-Use `--check` to require the target, or `--sync` to update only this checkout's manifest
-after checking for conflicts. The tool checks local tags. It cannot confirm publication
-or assess compatibility from Git history. Use the final release as the baseline even
-when a patch is already prepared. Review prerelease promotion separately. For another
-product, `--manifest` reads an explicit version from `package.json` or a literal CMake
-project declaration. Reading `pyproject.toml` or `Cargo.toml` requires Python 3.11+.
-Follow inherited or computed versions back to their owner. The tool leaves the first
-stable release decision to the maintainer.
+`--check` requires the target. `--sync` updates only this checkout's manifest.
+The tool checks local tags. Confirm publication and compatibility independently.
+Review prerelease promotion separately. Maintainers decide when to go stable.
 
-The [CI workflow](.github/workflows/ci.yml) runs deterministic checks on Windows and Linux
-for pull requests and pushes to `main`.
-With a full checkout, `python -I scripts/commits.py ci` reads the GitHub event file.
-It checks the PR head excluding base history, or the push tip excluding the previous
-tip, including divergent updates with a common ancestor. A new root is checked alone.
-For an initial branch with unknown ancestry or an unavailable base, validation stops.
-Recover the previous tip and check an explicit range before resolving the CI boundary.
-Publication also requires a complete main history with no version regression since the
-previous push. An unchanged version can still ship after a failed check.
+For another product, `--manifest` reads explicit versions from `package.json` or a
+literal CMake project declaration. Python 3.11+ also reads `pyproject.toml` and
+`Cargo.toml`. Trace computed or inherited values to their owner.
+
+[CI](.github/workflows/ci.yml) checks pull requests and pushes to `main` on Windows
+and Linux. With full history, `python -I scripts/commits.py ci` checks the PR head or
+push tip excluding the base or previous tip. Divergent histories need a common ancestor.
+A new root is checked alone. If ancestry or the base is unavailable, recover the
+previous tip and check an explicit range before resolving the CI boundary.
 
 Release notes follow first-parent history from the last stable publication through the
 tested commit. Write specific subjects that read well as bullets. A pull request merge
@@ -239,18 +203,17 @@ separate `Research: <finding>` or `Breaking-Change: <migration>` trailer when ne
 required attribution. A range with no entries links to the comparison. An initial
 release with no entries has an empty body.
 
-Linux compares two builds. Only a successful push run on `main` can publish. The build
-records the tested revision and version with both files' sizes and SHA-256 digests in a
-job output. The publishing job checks the downloaded files against that record and
-compares each ZIP entry with the checkout or generated guide. It publishes those same
-files under `v<version>`. Published releases stay unchanged.
+Only a successful push run at the current `main` tip can publish. CI requires complete
+history without a version regression since the previous push. An unchanged version
+can still ship after a failed check.
 
-The publishing job checks the stable releases against remote tags and main history.
-It creates a draft for the tested commit without creating a separate tag. Only the current
-main tip can publish. CI checks the uploaded assets again after publication.
+Linux compares two builds. The publisher checks the ZIP and checksum against the tested
+revision's recorded version, sizes and SHA-256 digests. It compares each entry with the
+checkout or generated guide and checks stable releases against tags and main history.
+CI drafts `v<version>` at the tested commit without a separate tag and rechecks the
+assets after publication.
 
-After an interruption, rerun the failed job for the same main tip. CI resumes its own
-matching draft and uploads only missing files. If build outputs are unavailable, rerun
-all jobs. A conflicting tag or a draft for another revision requires maintainer review.
-Compare the target and generated notes with the run, then inspect asset digests and
-upload states. CI leaves conflicts intact. Never replace a public release to retry a run.
+Rerun an interrupted job at the same tip, or all jobs if outputs expired. CI resumes
+its matching draft and uploads missing files only. For conflicting tags or drafts,
+inspect the target and notes against the run, including asset digests and upload states.
+Never replace a public release to retry a run.
