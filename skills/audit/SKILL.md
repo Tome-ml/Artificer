@@ -28,8 +28,11 @@ Look for missing requirements that a patch-only review could overlook.
 - Check examples against the interface. Identify what fails or misleads the reader.
   Check whether repetition serves separate distributions. Length and editorial
   preferences alone are insufficient evidence. Distinguish rhetoric from necessary lists.
-- Match each subject to its patch. Can one purpose be reverted independently? Look for
-  missing tests or docs. Confirm findings against the aggregate diff.
+- Check the request and trusted standing instructions for authority. Flag unauthorized
+  staging and missing authorized commits. Account for unchanged files and real blockers.
+  Match subjects to actual patches with their tests and docs. Check independent
+  reversibility against the aggregate diff. Only intermediate observations can show
+  whether later work started before a commit.
 - For release readiness compare the package with inputs and versions. Check licensing,
   reproducibility and supported installs. Separate unmet milestones from cumulative
   consumer impact since publication.

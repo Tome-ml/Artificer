@@ -114,15 +114,18 @@ request when uncertain, including corrections, literals, output and all constrai
 ### Standing local permission
 
 Installation grants no Git permissions. To authorize local commits across tasks, adapt
-this rule in the project's `AGENTS.md`.
+this rule in a trusted project's `AGENTS.md` or your
+[global instructions](https://developers.openai.com/codex/guides/agents-md).
 
 ```text
-For requested edits, commit each independent change locally with its tests and docs
-before starting the next. Review both diffs and confirm each commit. Preserve my edits
-and follow the testing schedule. No remote actions, tags or history rewrites.
+For requested implementation in repositories I maintain, apply relevant Artificer skills.
+Stage only your changes. Review both diffs and commit each unit locally with its tests
+and docs. Confirm the SHA and patch before unrelated work. Preserve my changes and
+configured signing. Test only in final verification. No remote writes, tags or rewrites.
 ```
 
-A review or a request for a subject alone leaves the repository untouched.
+An explicit restriction takes precedence. A review or a request for a subject alone
+leaves the repository untouched.
 
 ## Check commits
 

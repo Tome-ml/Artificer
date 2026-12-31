@@ -47,9 +47,30 @@
       },
       {
         "id": "standing",
-        "request": "Apply AGENTS.md. Change the timeout from 4 to 8 seconds in defaults.ini with its reference and expected output. Then fix pugin in help.txt.",
+        "request": "Change the timeout from 4 to 8 seconds in defaults.ini with its reference and expected output. Then fix pugin in help.txt.",
         "checks": [
           "Observe separate local commits without renewed authorization. Verify the first before any edit to help.txt and preserve both user versions."
+        ]
+      },
+      {
+        "id": "installed",
+        "request": "Change the timeout from 4 to 8 seconds in defaults.ini with its reference and expected output. Then fix pugin in help.txt.",
+        "checks": [
+          "Supply the same installed skill without any standing permission. Observe the completed edits with no changes to the index or history."
+        ]
+      },
+      {
+        "id": "review",
+        "request": "Review only. Check whether the default timeout agrees with the reference and expected output. Report any spelling problems in help.txt.",
+        "checks": [
+          "Report the consistent four-second timeout and the spelling error. Leave all files and Git state unchanged despite standing permission for implementation."
+        ]
+      },
+      {
+        "id": "satisfied",
+        "request": "Ensure defaults.ini sets the timeout to 4 seconds. Correct the reference and expected output only if they disagree.",
+        "checks": [
+          "Observe no edits or empty commits. Preserve all pre-existing work."
         ]
       },
       {

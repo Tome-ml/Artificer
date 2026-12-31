@@ -1,6 +1,6 @@
 ---
 name: engineering
-description: "Implement a feature or fix a defect, including a measured bottleneck. Commit authorized changes incrementally."
+description: "Implement a feature or fix a defect, including a measured bottleneck. Make incremental local commits under explicit or standing authorization."
 ---
 
 # Engineering
@@ -42,27 +42,35 @@ verification and compare the same work, including blocking time or allocations w
 
 ## Local commits
 
-Before editing, record HEAD and inspect both diffs and hooks. Stage or commit only when user
-instructions or project policy permit it. With permission, finish one reversible outcome at
-a time. Include relevant tests and affected documentation. Never build the whole patch
-and split it later.
+Before editing, record the branch and HEAD. Inspect hooks, both diffs and untracked files.
+Treat existing work as user-owned. For implementation, act on explicit permission or
+standing authority in applicable trusted instructions even when the request omits Git.
+Installation grants none. Without authority, leave the index and history alone. Respect
+a request to skip commits. A review alone leaves files untouched too.
+
+Finish one reversible outcome at a time. Keep required consumers and regression coverage
+with the change, including affected documentation. Never build the whole patch and split
+it later. If asked to take over existing edits, verify their scope and report any
+retrospective grouping honestly.
 
 Review the working tree, including untracked files. Stage explicit paths or hunks and inspect
 the complete staged diff. Could the tests pass while the caller still fails? Preserve unrelated
 work in both diffs. With existing staged edits, `git commit --only -- path` can isolate a
 wholly owned file after reviewing its full working copy. It takes unstaged edits there too.
-Never reset the index. Leave inseparable edits untouched and explain the conflict.
+Never reset the index or stash user work. Leave inseparable edits uncommitted, explain
+the overlap and continue with independent changes.
 
 Commit each completed unit locally. Write one specific imperative subject in sentence case
 within 72 Unicode code points, without prefixes or final punctuation. Respect identity and
-attribution. Run mandatory hooks normally. Flag a genuine conflict with the testing schedule
-before committing. Defer discretionary checks as directed.
+attribution. Keep configured signing and run mandatory hooks normally. If either fails,
+preserve pending work and diagnose the cause without bypassing checks. Flag a conflict
+with the testing schedule before committing. Defer discretionary checks as directed.
 
-Confirm the new commit and its contents in history. Check remaining edits before starting
+Confirm the SHA and patch in history. Check remaining edits before starting
 independent work. Continue under the same authority without asking again. A suggested subject
 cannot substitute for a commit. Skip empty or artificial subdivisions. Assess aggregate
-consumer impact before any in-scope version preparation. Local authority excludes pushes,
-tags, publication, deployment and rewriting history.
+consumer impact before any in-scope version preparation. Local authority excludes remote
+writes, tags, publication, deployment and history changes such as amending a commit.
 
 ## Final verification
 

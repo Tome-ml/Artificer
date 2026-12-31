@@ -697,6 +697,13 @@ class EvaluationChecks(unittest.TestCase):
             for check in case["checks"]:
                 self.assertNotIn(check, case["request"])
 
+    def test_permission_control_uses_the_same_ordinary_request(self):
+        prompts = {case["scenario"]: case["request"]
+                   for case in evaluate.scenarios(SOURCE, False, reviews=True)}
+        self.assertTrue(fixtures.GIT_CASES <= prompts.keys())
+        self.assertEqual(prompts["engineering.installed"], prompts["engineering.standing"])
+        self.assertNotRegex(prompts["engineering.standing"], r"(?i)commit|AGENTS\.md|\$engineering")
+
     @patch.object(evaluate, "run_codex", side_effect=AssertionError("unexpected live run"))
     def test_invalid_input_and_nested_runs_stop_before_execution(self, _):
         for args in (("missing",), ("all", "--codex", " "), ("--codex", "model"), ("--repeat",)):

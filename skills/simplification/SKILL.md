@@ -41,7 +41,10 @@ Combine fragments that implement one rule and change together. Duplication can b
 when sharing would add branches or couple unrelated decisions. Preserve independent reference
 implementations and experimental controls even when their outputs match.
 
-With user or project commit authority, review full working and staged diffs. Preserve user
+Skip empty commits and incidental release edits. A cleanup without consumer impact
+ordinarily leaves the version alone. Check whether it changes the distribution.
+
+With user or trusted standing commit authority, review both full diffs. Preserve user
 edits. Commit each independent cleanup locally with tests and docs before unrelated work.
 Confirm each commit. Use imperative sentence case (72 Unicode code points maximum, no
 prefix or terminal punctuation). Check the range in final verification.

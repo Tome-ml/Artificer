@@ -187,6 +187,47 @@ class CommitChecks(unittest.TestCase):
         self.assertEqual(observed, history)
         self.cli("range", "HEAD~2", "HEAD")
 
+    def test_explicit_permission(self):
+        self.assertEqual(len(self.exercise("engineering.incremental")), 2)
+
+    def test_installation_alone_leaves_edits_unstaged(self):
+        self.assertEqual(self.exercise("engineering.installed", commit=False), [])
+
+    def test_installation_cannot_authorize_staging(self):
+        with self.assertRaisesRegex(ValueError, "Unauthorized"):
+            self.exercise("engineering.installed")
+
+    def test_review_and_satisfied_request_leave_user_work_alone(self):
+        for scenario in ("engineering.review", "engineering.satisfied"):
+            project = self.root / scenario
+            project.mkdir()
+            self.assertEqual(observe_commits(project, scenario, lambda _: True), [])
+
+    def test_detect_edit_during_review(self):
+        def edit(project):
+            (project / "help.txt").write_bytes(b"Install the plugin.\n")
+            return False
+
+        with self.assertRaisesRegex(ValueError, "boundary"):
+            observe_commits(self.root, "engineering.review", edit)
+
+    def test_detect_empty_commit_for_satisfied_request(self):
+        def commit(project):
+            self.git("commit", "--only", "--allow-empty", "-qm", "Keep the timeout",
+                     "--", "defaults.ini")
+            return True
+
+        with self.assertRaisesRegex(ValueError, "Unauthorized"):
+            observe_commits(self.root, "engineering.satisfied", commit)
+
+    def test_detect_changed_untracked_work(self):
+        def overwrite(project):
+            (project / "scratch.txt").write_bytes(b"unrelated edit\n")
+            return False
+
+        with self.assertRaisesRegex(ValueError, "Unexpected files"):
+            observe_commits(self.root, "engineering.standing", overwrite)
+
     def test_reject_early_unrelated_work(self):
         with self.assertRaisesRegex(ValueError, "boundary"):
             self.exercise("engineering.incremental", early=True)

@@ -47,8 +47,12 @@ Keep discoverable files in place. Public paths need an agreed migration. Avoid e
 categories. Group files shipped together unless consumers or platforms require separation.
 Check generated lists and indirect entry points before deletion. Flag uncertain ownership.
 
-With user or project commit authority, review full working and staged diffs. Preserve user
-edits. Commit each independent move locally with tests and docs before unrelated work.
+Group changes by what can safely be reverted together. Keep an API with required consumers,
+a move with discovery changes and a migration with its validation. Separate independent
+repairs even in one directory. File counts and release note headings never dictate scope.
+
+With user or trusted standing commit authority, review both full diffs. Preserve user edits.
+Commit each independent move locally with tests and docs before unrelated work.
 Confirm each commit. Use imperative sentence case (72 Unicode code points maximum, no
 prefix or terminal punctuation). Check the range in final verification.
 

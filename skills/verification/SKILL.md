@@ -12,8 +12,8 @@ including output, full scope, permissions and test timing.
 Unless the user or project explicitly requires another workflow, defer executable checks until
 implementation is complete. For a verification-only request, start with the finished work.
 
-For implementation with local commit authority from the user or project, record the starting
-revision and both diffs. Review each complete change with its tests and docs. Inspect the
+For implementation with explicit or trusted standing commit authority, record the branch,
+HEAD, both diffs and untracked paths. Review each change with its tests and docs. Inspect the
 working tree and full staged patch, isolating user edits. Make and confirm the local commit
 before unrelated edits. Continue without renewed approval. Keep the testing schedule and
 leave remote operations and history changes outside that permission.
@@ -53,11 +53,14 @@ and scope. A rebuilt backend invalidates results from the previous binary.
   prefixes or final punctuation. To establish timing, inspect worktree evidence at each
   boundary. Final history alone cannot rule out retrospective splitting. Where practical,
   exercise intermediate revisions in disposable copies during this phase. Report any states
-  you could only inspect. Recheck the index and local edits against their starting state.
+  you could only inspect. Match each completed unit to an actual SHA and patch. Explain
+  any missing commit. Compare final branch and status with the initial inventory, including
+  user changes in the index and untracked files. Without authority expect no Git mutations.
 
-If a check fails, stay in final verification. Fix the cause within scope and repeat affected
-checks, including invalidated builds. Never hide errors or weaken assertions. Change an
-expected result only when the contract justifies it.
+If a check fails, stay in final verification. Fix the cause within scope, make a focused
+follow-up commit when authorized and repeat affected checks, including invalidated builds.
+Never hide errors or weaken assertions. Change an expected result only when the contract
+justifies it.
 
 Report environment, commands and counts. Distinguish passed checks from failures, deliberate
 skips and missing prerequisites. Name unverified behavior and the next decisive check.

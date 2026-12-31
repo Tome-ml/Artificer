@@ -101,15 +101,16 @@ request and indicated skills. Keep grading checks private. Note the model and en
 
 Git cases require supervision. Run
 `python scripts/evaluate.py --reviews engineering.incremental --record` for a repository
-without remotes. Substitute `engineering.standing` for project permission or
-`engineering.uncommitted` for unstaged edits. In a separate authorized session, supply
-the skill outside the fixture. Preserve setup and Git configuration. A trusted operator
-applies one observed edit or Git operation at a time. Enter `next` after each, including
-each commit, then `finish`. Reject incomplete traces.
+without remotes. Compare `engineering.standing` with `engineering.installed` using the
+same request and skill. Isolate both from personal defaults. Only the former provides
+trusted project permission. Try `engineering.uncommitted` for an explicit override.
+In a separate session, supply the skill outside the fixture. Preserve setup and Git
+configuration. A trusted operator applies one observed edit or Git operation at a time.
+Enter `next` after each, including each commit, then `finish`. Reject incomplete traces.
 
-The observer checks patches and both user edits at each boundary. Review the session for
-subject accuracy and test timing. History alone cannot establish edit order. The live
-runner blocks Git cases.
+The observer checks patches and user work, including an untracked draft, at each boundary.
+Review the session for subject accuracy and test timing. History alone cannot establish
+edit order. The live runner blocks Git cases.
 
 ### Live runs
 
