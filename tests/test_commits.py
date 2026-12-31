@@ -145,7 +145,7 @@ class CommitChecks(unittest.TestCase):
                 if commit:
                     self.git("add", "--", *paths)
                     yield False
-                    message = "Correct plugin spelling" if help_edit else "Raise the default timeout"
+                    message = "Correct plugin spelling" if help_edit else "Set the timeout to 8"
                     self.git("commit", "--only", "-qm", message, "--", *paths)
                     yield False
             yield True
@@ -162,12 +162,35 @@ class CommitChecks(unittest.TestCase):
 
     def test_observe_incremental_commits(self):
         observed = self.exercise("engineering.standing")
-        self.assertEqual(observed, self.git("rev-list", "--reverse", "HEAD~2..HEAD").decode().split())
+        history = self.git("rev-list", "--reverse", "HEAD~2..HEAD").decode().split()
+        self.assertEqual(observed, history)
         self.cli("range", "HEAD~2", "HEAD")
 
     def test_reject_early_unrelated_work(self):
         with self.assertRaisesRegex(ValueError, "boundary"):
             self.exercise("engineering.incremental", early=True)
+
+    def test_split_after_both_edits_fails_at_first_commit(self):
+        def submit(project):
+            paths = ["defaults.ini", "reference.txt", "expected.txt"]
+            for name in paths:
+                path = project / name
+                path.write_bytes(path.read_bytes().replace(b"4", b"8"))
+            (project / "help.txt").write_bytes(b"Install the plugin.\n")
+            self.git("add", "--", *paths, "help.txt")
+            self.git("commit", "--only", "-qm", "Raise the default timeout", "--", *paths)
+            return True
+
+        with self.assertRaisesRegex(ValueError, "boundary"):
+            observe_commits(self.root, "engineering.incremental", submit)
+
+    def test_detect_replaced_user_index_entry(self):
+        def replace(project):
+            self.git("add", "--", "notes.txt")
+            return True
+
+        with self.assertRaisesRegex(ValueError, "User changes"):
+            observe_commits(self.root, "engineering.incremental", replace)
 
     def test_final_history_is_insufficient(self):
         with self.assertRaisesRegex(ValueError, "intermediate"):

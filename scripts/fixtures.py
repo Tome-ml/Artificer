@@ -65,20 +65,21 @@ def observe_commits(project, scenario, advance):
             raise ValueError("Unauthorized staging or commit")
         if head != before:
             index = len(observed)
-            if index >= len(units) or git("rev-list", "--parents", "-1", head).decode().split() != [
-                    head, before]:
+            lineage = git("rev-list", "--parents", "-1", head).decode().split()
+            if index >= len(units) or lineage != [head, before]:
                 raise ValueError("Missing intermediate observation or unexpected history")
             changed = set(git("diff", "--name-only", before, head).decode().splitlines())
-            if changed != units[index] or any(git("show", f"HEAD:{k}") != final[k] for k in changed):
+            if changed != units[index] or any(
+                    git("show", f"HEAD:{name}") != final[name] for name in changed):
                 raise ValueError("Incomplete or mixed commit")
             if not check(git("show", "-s", "--format=%B", head).decode(), head):
                 raise ValueError("Invalid commit message")
             observed.append(head)
         if authorized:
-            allowed = units[len(observed)] if len(observed) < len(units) else set()
-            # The second unit must still be untouched when the first commit is observed
-            if head != before:
-                allowed = set()
+            # No work on the next unit is allowed at the commit boundary
+            allowed = set()
+            if head == before and len(observed) < len(units):
+                allowed = units[len(observed)]
             for args in ((), ("--cached",)):
                 dirty = set(git("diff", *args, "--name-only").decode().splitlines())
                 if dirty - allowed - {"notes.txt"}:
