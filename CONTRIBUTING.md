@@ -225,6 +225,8 @@ It checks the PR head excluding base history, or the push tip excluding the prev
 tip, including divergent updates with a common ancestor. A new root is checked alone.
 For an initial branch with unknown ancestry or an unavailable base, validation stops.
 Recover the previous tip and check an explicit range before resolving the CI boundary.
+Publication also requires a complete main history with no version regression since the
+previous push. An unchanged version can still ship after a failed check.
 
 Release notes follow first-parent history from the last stable publication through the
 tested commit. Write specific subjects that read well as bullets. A pull request merge

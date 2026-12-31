@@ -345,6 +345,12 @@ class PackageChecks(unittest.TestCase):
         self.assertIn("needs: validate", publish)
         self.assertIn("if: github.event_name == 'push' && github.ref == 'refs/heads/main'", publish)
         self.assertIn("contents: write", publish)
+        self.assertIn("github.repository == 'Tome-ml/Artificer'", publish)
+        self.assertIn("fetch-depth: 0", publish)
+        self.assertIn("persist-credentials: false", publish)
+        self.assertIn("ref: ${{ github.sha }}", publish)
+        self.assertIn("queue: max", publish)
+        self.assertIn("python scripts/release.py publish", publish)
         self.assertIn("scripts/release.py verify", checks)
         self.assertIn("needs.validate.outputs.manifest", publish)
         self.assertIn("needs.validate.outputs.artifact", publish)
@@ -1066,7 +1072,7 @@ class ReleaseChecks(unittest.TestCase):
     def test_local_and_pull_request_runs_cannot_publish(self):
         for context in ({}, {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "pull_request",
                              "GITHUB_REF": "refs/heads/main"}):
-            result = subprocess.run([sys.executable, SOURCE / "scripts/release.py"],
+            result = subprocess.run([sys.executable, SOURCE / "scripts/release.py", "publish"],
                                     env={**os.environ, "GITHUB_ACTIONS": "", **context},
                                     capture_output=True)
             self.assertNotEqual(result.returncode, 0)

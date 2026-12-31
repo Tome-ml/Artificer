@@ -98,10 +98,45 @@ def release_notes(head, tag, previous=None):
     return body
 
 
+def stable(version):
+    if not isinstance(version, str) or "-" in version or "+" in version:
+        raise ValueError("Expected a final major.minor.patch release")
+    return precedence(version)
+
+
+def version_at(sha):
+    data = json.loads(git("show", f"{sha}:plugin.json"), object_pairs_hook=unique_object)
+    if not isinstance(data, dict) or data.get("name") != "artificer":
+        raise ValueError(f"Expected Artificer metadata at {sha}")
+    return stable(data.get("version"))
+
+
+def check_push(head):
+    if (os.getenv("GITHUB_ACTIONS") != "true" or os.getenv("GITHUB_EVENT_NAME") != "push"
+            or os.getenv("GITHUB_REF") != "refs/heads/main" or os.getenv("GITHUB_JOB") != "publish"
+            or os.getenv("GITHUB_REPOSITORY") != REPOSITORY or not os.getenv("GH_TOKEN")):
+        raise ValueError("Publication requires a push to main in the release job")
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes(),
+                       object_pairs_hook=unique_object)
+    before = event["before"]
+    if (event["ref"] != "refs/heads/main" or event["repository"]["full_name"] != REPOSITORY
+            or event["after"] != head or not re.fullmatch("[0-9a-f]{40}", head)
+            or not re.fullmatch("[0-9a-f]{40}", before) or resolve("HEAD") != head
+            or git("rev-parse", "--is-shallow-repository").strip() != "false"):
+        raise ValueError("Check push revisions and fetch full history for the tested commit")
+    current = version_at(head)
+    if before == "0" * 40:
+        if git("rev-list", "-1", "--parents", head).strip() != head:
+            raise ValueError("Cannot establish the previous main revision")
+    else:
+        git("merge-base", "--is-ancestor", before, head)
+        if current < version_at(before):
+            raise ValueError("Version regression since the previous push")
+
+
 def artifacts(root, head):
     version = read_version(root / "plugin.json")
-    if not precedence(version)[3] or "+" in version:
-        raise ValueError("Expected a final major.minor.patch release")
+    stable(version)
     archive = root / "dist" / f"artificer-{version}.zip"
     checksum = archive.with_suffix(".zip.sha256")
     if (linked(archive.parent)
@@ -176,9 +211,9 @@ def main():
     if sys.argv[1:] == ["verify"]:
         print("manifest=" + json.dumps(verified_build(Path.cwd(), head), separators=(",", ":")))
         return
-    if (os.getenv("GITHUB_ACTIONS") != "true" or os.getenv("GITHUB_EVENT_NAME") != "push"
-            or os.getenv("GITHUB_REF") != "refs/heads/main"):
-        sys.exit("Publication requires a push to main")
+    if sys.argv[1:] != ["publish"]:
+        sys.exit("Use verify for local checks. Publication requires a push to main.")
+    check_push(head)
     manifest = verified_build(Path.cwd(), head, os.environ["VERIFIED_MANIFEST"])
     archive, checksum = (Path("dist") / name for name in manifest["assets"])
     publish("v" + manifest["version"], archive, checksum, head)
@@ -187,5 +222,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError, BadZipFile, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, KeyError, TypeError, BadZipFile,
+            subprocess.CalledProcessError) as error:
         sys.exit(f"Publication stopped: {error}. Check the tag and any draft before retrying.")

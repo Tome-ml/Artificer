@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 import tempfile
@@ -31,6 +32,38 @@ class ReleaseHistory(unittest.TestCase):
     def commit(self, message):
         commits.git("commit", "--allow-empty", "-qm", message)
         return commits.resolve("HEAD")
+
+    def prepare(self, version):
+        manifest = {"name": "artificer", "version": version}
+        (self.root / "plugin.json").write_bytes(json.dumps(manifest).encode())
+        commits.git("add", "--", "plugin.json")
+        return self.commit("Prepare release " + version)
+
+    def test_retry_after_failed_push_and_reject_regression(self):
+        before = self.prepare("0.5.0")
+        head = self.commit("Correct the fixture")
+        path = self.root / "event.json"
+        os.environ.update(GITHUB_ACTIONS="true", GITHUB_EVENT_NAME="push", GITHUB_JOB="publish",
+                          GITHUB_REF="refs/heads/main", GITHUB_REPOSITORY=release.REPOSITORY,
+                          GITHUB_EVENT_PATH=str(path), GH_TOKEN="fixture")
+        event = dict(before=before, after=head, ref="refs/heads/main",
+                     repository={"full_name": release.REPOSITORY})
+        path.write_bytes(json.dumps(event).encode())
+        release.check_push(head)
+        for key, value in (("GITHUB_EVENT_NAME", "pull_request"), ("GITHUB_REF", "refs/heads/dev"),
+                           ("GITHUB_REPOSITORY", "fork/Artificer"), ("GITHUB_JOB", "validate"),
+                           ("GH_TOKEN", "")):
+            with patch.dict(os.environ, {key: value}), self.assertRaises(ValueError):
+                release.check_push(head)
+        for change in (dict(after=before), dict(before="0" * 40), dict(before="a" * 40),
+                       dict(ref="refs/heads/other")):
+            path.write_bytes(json.dumps({**event, **change}).encode())
+            with self.assertRaises(ValueError):
+                release.check_push(head)
+        older = self.prepare("0.4.0")
+        path.write_bytes(json.dumps(dict(event, before=head, after=older)).encode())
+        with self.assertRaisesRegex(ValueError, "regression"):
+            release.check_push(older)
 
     def test_first_parent_across_pushes(self):
         base = self.commit("Add published behavior")
