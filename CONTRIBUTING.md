@@ -83,7 +83,8 @@ read comments and docstrings, plus literal exception messages. Other source cove
 is limited to full-line comments with recognized prefixes. The checker flags likely
 rhetorical triads, including repeated sentence openings. It also looks for stock
 introductions and artificial contrasts. These heuristics can miss paraphrases or flag
-necessary lists. Review notices call for a reader's judgment.
+necessary lists. Review notices require reading the passage in context. Preserve technical
+terms and deliberate repetition. A null byte in source text is a file error.
 Exit 1 indicates violations. Exit 2 means checks were blocked. Review notices alone exit 0.
 
 To inspect another project pass its root to `scripts/check_standards.py`. Add `--json`

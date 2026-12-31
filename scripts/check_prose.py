@@ -25,18 +25,11 @@ REPEATED = re.compile(
     rf"\b{ACTION}\s+{WORD}[,.]\s+{ACTION}\s+{WORD}[,.]?\s+(?:and\s+)?{ACTION}\s+{WORD}\b",
     re.IGNORECASE
 )
-RHETORICAL = {
-    "fast", "reliable", "scalable", "simple", "clean", "efficient", "robust", "flexible",
-    "intuitive", "powerful", "clear", "clarity", "consistency", "readability", "quality",
-    "simplicity", "performance", "reliability", "maintainability", "design", "implement",
-    "maintain", "build", "test", "deploy", "develop", "learn", "adapt", "evolve", "improve",
-    "reduce",
-}
 PHRASES = [
-    ("PROSE002", "error", "State the claim directly", re.compile(
+    ("PROSE002", "review", "Check whether the contrast adds meaning", re.compile(
         r"\b(?:it['’]s|it is|this is) not (?:just |about )?[^.!?\n]{1,90}"
         r"(?:[.,]\s+(?:it['’]s|it is|this is)|\s+but (?:also|rather))\b", re.IGNORECASE)),
-    ("PROSE003", "error", "Replace the stock phrase with a specific fact", re.compile(
+    ("PROSE003", "review", "Check for a stock phrase", re.compile(
         r"\b(?:let['’]s dive in(?:to)?|in today['’]s (?:rapidly |ever[- ])?evolving "
         r"(?:world|landscape)|a game[- ]changer|seamlessly integrates|"
         r"at its core,|here['’]s the thing\b|a robust and comprehensive solution)", re.IGNORECASE)),
@@ -138,11 +131,9 @@ def issues(text):
         words = match.groups()
         if any(word.isupper() or any(c.isupper() for c in word[1:]) for word in words):
             continue
-        stems = [word.lower().removesuffix("s") for word in words]
-        strong = all(word in RHETORICAL for word in stems)
-        if not strong and text[:match.start()].rstrip().endswith(","):
+        if text[:match.start()].rstrip().endswith(","):
             continue  # The match can be the tail of a longer enumeration
-        yield match, "PROSE001", "error" if strong else "review", "Possible rhetorical triad"
+        yield match, "PROSE001", "review", "Check whether each item is necessary"
     for match in REPEATED.finditer(text):
         yield match, "PROSE001", "review", "Check repeated parallel phrasing"
     for rule, severity, message, pattern in PHRASES:
@@ -153,6 +144,11 @@ def issues(text):
 def prose(name, content):
     path = Path(name)
     content = content.replace("\r\n", "\n").lstrip("\ufeff")
+    if "\0" in content:
+        start = content.index("\0")
+        yield Finding(name, content.count("\n", 0, start) + 1, start - content.rfind("\n", 0, start),
+                      "PROSE006", "error", "Unexpected null byte in source text")
+        return
     try:
         for number, column, text in passages(path, content):
             if text.strip().startswith(("SPDX-", "Copyright ", "Licensed under")):

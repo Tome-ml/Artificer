@@ -27,7 +27,18 @@ class ProseChecks(unittest.TestCase):
                        "Characters learn, adapt, and evolve."):
             with self.subTest(phrase=phrase):
                 issue, = self.issues(phrase)
-                self.assertEqual((issue.rule, issue.severity), ("PROSE001", "error"))
+                self.assertEqual((issue.rule, issue.severity), ("PROSE001", "review"))
+
+    def test_context_changes_the_editorial_decision(self):
+        for passage in ("The pipeline stages are build, test and deploy.",
+                        "We read A. We read B. We read C.",
+                        "It is not a copy. It is a borrowed view.",
+                        "The driver seamlessly integrates with the editor."):
+            with self.subTest(passage=passage):
+                issue, = self.issues(passage)
+                self.assertEqual(issue.severity, "review")
+        self.assertFalse(self.issues("Record load, build, test and deploy."))
+        self.assertFalse(self.issues("Use `build`, `test` and `deploy`."))
 
     def test_parallel_and_ambiguous_language(self):
         for phrase in ("It learns. It adapts.\nIt evolves.",
@@ -119,6 +130,19 @@ class StandardsChecks(unittest.TestCase):
                               ["CONFIG001", "TEXT001", "LINK001", "PROSE001"])
         self.assertEqual(self.check(self.root / "missing")[0], 2)
         self.assertEqual(self.check(self.root / "bad.py", module=check_prose)[0], 1)
+
+    def test_prose_notices_do_not_force_edits(self):
+        path = self.write("guide.md", "The stages are build, test and deploy.\n")
+        code, result = self.check(path, module=check_prose)
+        self.assertEqual(code, 0)
+        self.assertEqual(result["findings"][0]["severity"], "review")
+        path.write_bytes(b"Use the literal `\\0`.\n")
+        self.assertEqual(self.check(path, module=check_prose)[0], 0)
+        path.write_bytes(b"Guide\nBad\0data\n")
+        code, result = self.check(path, module=check_prose)
+        self.assertEqual(code, 1)
+        issue, = result["findings"]
+        self.assertEqual((issue["rule"], issue["line"], issue["column"]), ("PROSE006", 2, 4))
 
     def test_nested_editor_root_and_table_links(self):
         self.write(".editorconfig", "[*]\r\nend_of_line=crlf\r\n")
