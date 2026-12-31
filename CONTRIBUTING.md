@@ -234,7 +234,9 @@ separate `Research: <finding>` or `Breaking-Change: <migration>` trailer when ne
 required attribution. A range with no entries links to the comparison. An initial
 release with no entries has an empty body.
 
-Linux compares two builds. Only a successful push run on `main` can publish. The publishing
-job verifies the transferred ZIP against the original checksum and manifest before
-publishing it with the checksum under `v<version>`. Published releases stay unchanged.
+Linux compares two builds. Only a successful push run on `main` can publish. The build
+records the tested revision and version with both files' sizes and SHA-256 digests in a
+job output. The publishing job checks the downloaded files against that record and
+compares each ZIP entry with the checkout or generated guide. It publishes those same
+files under `v<version>`. Published releases stay unchanged.
 Inspect drafts or conflicting tags before retrying an interrupted run.

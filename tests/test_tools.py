@@ -345,7 +345,10 @@ class PackageChecks(unittest.TestCase):
         self.assertIn("needs: validate", publish)
         self.assertIn("if: github.event_name == 'push' && github.ref == 'refs/heads/main'", publish)
         self.assertIn("contents: write", publish)
-        self.assertIn("needs.validate.outputs.checksum", publish)
+        self.assertIn("scripts/release.py verify", checks)
+        self.assertIn("needs.validate.outputs.manifest", publish)
+        self.assertIn("needs.validate.outputs.artifact", publish)
+        self.assertNotIn("scripts/package.py", publish)
 
     def test_unreviewed_skill_resource_fails(self):
         (self.root / "skills/audit/.env").write_text("PRIVATE=fixture", encoding="utf-8")
@@ -435,6 +438,78 @@ class PackageChecks(unittest.TestCase):
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
         self.assertEqual(archive.with_suffix(".zip.sha256").read_bytes(),
                          f"{digest}  {archive.name}\n".encode())
+
+    @patch("release.git", return_value="")
+    @patch("release.resolve", return_value="a" * 40)
+    def test_transfer_preserves_the_tested_build(self, resolve, git):
+        head = "a" * 40
+        output = self.root / "dist"
+        output.mkdir()
+        version = read_json(self.root / "plugin.json")["version"]
+        archive = output / f"artificer-{version}.zip"
+        checksum = archive.with_suffix(".zip.sha256")
+        archive.write_bytes(package_bytes(self.root))
+        digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+        with self.assertRaises(ValueError):
+            release.artifacts(self.root, head)
+        checksum.write_bytes(f"{digest}  {archive.name}\n".encode())
+        expected = {"commit": head, "version": version, "assets": {
+            p.name: {"size": len(p.read_bytes()),
+                     "digest": "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()}
+            for p in (archive, checksum)}}
+        self.assertEqual(release.verified_build(self.root, head), expected)
+        record = json.dumps(expected)
+        self.assertEqual(release.verified_build(self.root, head, record), expected)
+        for field, value in (("commit", "b" * 40), ("version", "0.0.0"), ("assets", {})):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "tested build"):
+                release.verified_build(self.root, head, json.dumps({**expected, field: value}))
+        for field, value in (("size", 1), ("digest", "sha256:" + "0" * 64)):
+            with patch.dict(expected["assets"][archive.name], {field: value}):
+                with self.assertRaisesRegex(ValueError, "tested build"):
+                    release.verified_build(self.root, head, json.dumps(expected))
+        with self.assertRaisesRegex(ValueError, "Checkout"):
+            release.verified_build(self.root, "b" * 40, record)
+        git.return_value = " M plugin.json"
+        with self.assertRaisesRegex(ValueError, "clean"):
+            release.verified_build(self.root, head, record)
+        extra = output / "other.zip"
+        extra.touch()
+        with self.assertRaises(ValueError):
+            release.artifacts(self.root, head)
+        extra.unlink()
+        checksum.write_bytes(f"{digest}  other.zip\n".encode())
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            release.artifacts(self.root, head)
+        archive.unlink()
+        archive.mkdir()
+        with self.assertRaisesRegex(ValueError, "Expected only"):
+            release.artifacts(self.root, head)
+
+    def test_reject_repacked_distribution_even_with_a_matching_checksum(self):
+        output = self.root / "dist"
+        output.mkdir()
+        version = read_json(self.root / "plugin.json")["version"]
+        archive = output / f"artificer-{version}.zip"
+        with ZipFile(io.BytesIO(package_bytes(self.root))) as package:
+            files = [(item, package.read(item)) for item in package.infolist()]
+        for target in ("extra", "missing", "symlink", "README.md", "plugin.json", "LICENSE"):
+            with self.subTest(target=target):
+                with ZipFile(archive, "w") as package:
+                    for item, data in files:
+                        if item.filename == "LICENSE" and target == "missing":
+                            continue
+                        if item.filename == target:
+                            data = b'{"version": "9.9.9"}'
+                        mode = 0o120777 if target == "symlink" else 0o100644
+                        item.external_attr = mode << 16
+                        package.writestr(item, data)
+                    if target == "extra":
+                        package.writestr("../secret", b"secret")
+                digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+                checksum = archive.with_suffix(".zip.sha256")
+                checksum.write_bytes(f"{digest}  {archive.name}\n".encode())
+                with self.assertRaisesRegex(ValueError, "manifest|entry differs"):
+                    release.artifacts(self.root, "a" * 40)
 
     def test_archive_is_repeatable_and_excludes_private_settings(self):
         (self.root / ".env").write_text("PRIVATE=fixture", encoding="utf-8")
@@ -996,37 +1071,6 @@ class ReleaseChecks(unittest.TestCase):
                                     capture_output=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(b"requires a push", result.stderr)
-
-    def test_only_validated_artifacts_from_the_same_version(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            shutil.copyfile(SOURCE / "plugin.json", root / "plugin.json")
-            version = read_json(root / "plugin.json")["version"]
-            (root / "dist").mkdir()
-            archive = root / "dist" / f"artificer-{version}.zip"
-            checksum = archive.with_suffix(".zip.sha256")
-            archive.write_bytes(package_bytes(SOURCE))
-            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-            with self.assertRaises(ValueError):
-                release.artifacts(root, digest)
-            checksum.write_bytes(f"{digest}  {archive.name}\n".encode())
-            self.assertEqual(release.artifacts(root, digest), (f"v{version}", archive, checksum))
-            with self.assertRaises(ValueError):
-                release.artifacts(root, "0" * 64)
-            extra = root / "dist/other.zip"
-            extra.touch()
-            with self.assertRaises(ValueError):
-                release.artifacts(root, digest)
-            extra.unlink()
-            checksum.write_bytes(f"{digest}  other.zip\n".encode())
-            with self.assertRaisesRegex(ValueError, "checksum"):
-                release.artifacts(root, digest)
-            with ZipFile(archive, "w") as package:
-                package.writestr("plugin.json", json.dumps({"version": "9.9.9"}))
-            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-            checksum.write_bytes(f"{digest}  {archive.name}\n".encode())
-            with self.assertRaisesRegex(ValueError, "manifest"):
-                release.artifacts(root, digest)
 
     @patch("release.subprocess.run")
     @patch("release.subprocess.check_output")

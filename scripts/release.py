@@ -8,10 +8,12 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from zipfile import BadZipFile, ZipFile
+from zipfile import ZIP_STORED, BadZipFile, ZipFile
 
-from commits import git
-from version import precedence
+from checks import linked
+from commits import git, resolve
+from package import package_files
+from version import precedence, read_version, unique_object
 
 REPOSITORY = "Tome-ml/Artificer"
 SECTIONS = ("Added", "Changed", "Fixed", "Research", "Breaking Changes")
@@ -96,22 +98,46 @@ def release_notes(head, tag, previous=None):
     return body
 
 
-def artifacts(root, expected):
-    manifest = json.loads((root / "plugin.json").read_bytes())
-    version = manifest["version"]
+def artifacts(root, head):
+    version = read_version(root / "plugin.json")
     if not precedence(version)[3] or "+" in version:
         raise ValueError("Expected a final major.minor.patch release")
     archive = root / "dist" / f"artificer-{version}.zip"
     checksum = archive.with_suffix(".zip.sha256")
-    if set(archive.parent.iterdir()) != {archive, checksum}:
+    if (linked(archive.parent)
+            or {p.name for p in archive.parent.iterdir()} != {archive.name, checksum.name}
+            or any(linked(p) or not p.is_file() or p.stat().st_nlink != 1
+                   for p in (archive, checksum))):
         raise ValueError(f"Expected only {archive.name} and {checksum.name} in dist")
-    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    if digest != expected or checksum.read_bytes() != f"{digest}  {archive.name}\n".encode():
+    assets = {p.name: {"size": p.stat().st_size,
+                       "digest": "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()}
+              for p in (archive, checksum)}
+    digest = assets[archive.name]["digest"].removeprefix("sha256:")
+    if checksum.read_bytes() != f"{digest}  {archive.name}\n".encode():
         raise ValueError("Distribution differs from the validated checksum. Rerun validation.")
+    expected = package_files(root)
     with ZipFile(archive) as package:
-        if json.loads(package.read("plugin.json")) != manifest:
-            raise ValueError("Packaged manifest differs from the validated revision")
-    return f"v{version}", archive, checksum
+        if package.namelist() != sorted(expected) or package.comment:
+            raise ValueError("Unexpected archive manifest. Check the package allowlist.")
+        for entry in package.infolist():
+            content = expected[entry.filename]
+            if (entry.external_attr >> 16 != 0o100644 or entry.compress_type != ZIP_STORED
+                    or entry.file_size != len(content) or entry.orig_filename != entry.filename
+                    or entry.flag_bits or entry.extra or entry.comment
+                    or package.read(entry) != content):
+                raise ValueError(f"Archive entry differs from the tested source: {entry.filename}")
+    return {"commit": head, "version": version, "assets": assets}
+
+
+def verified_build(root, head, expected=None):
+    if not re.fullmatch("[0-9a-f]{40}", head) or resolve("HEAD") != head:
+        raise ValueError("Checkout differs from the tested commit")
+    if git("status", "--porcelain", "--untracked-files=all"):
+        raise ValueError("Expected a clean checkout before verifying the distribution")
+    manifest = artifacts(root, head)
+    if expected is not None and manifest != json.loads(expected, object_pairs_hook=unique_object):
+        raise ValueError("Downloaded distribution differs from the tested build")
+    return manifest
 
 
 def listing(resource):
@@ -145,12 +171,21 @@ def publish(tag, archive, checksum, sha):
                     "--target", sha, "--title", tag, "--generate-notes"], check=True)
 
 
-if __name__ == "__main__":
+def main():
+    head = os.getenv("GITHUB_SHA", "")
+    if sys.argv[1:] == ["verify"]:
+        print("manifest=" + json.dumps(verified_build(Path.cwd(), head), separators=(",", ":")))
+        return
     if (os.getenv("GITHUB_ACTIONS") != "true" or os.getenv("GITHUB_EVENT_NAME") != "push"
             or os.getenv("GITHUB_REF") != "refs/heads/main"):
         sys.exit("Publication requires a push to main")
+    manifest = verified_build(Path.cwd(), head, os.environ["VERIFIED_MANIFEST"])
+    archive, checksum = (Path("dist") / name for name in manifest["assets"])
+    publish("v" + manifest["version"], archive, checksum, head)
+
+
+if __name__ == "__main__":
     try:
-        files = artifacts(Path.cwd(), os.environ["VERIFIED_SHA256"])
-        publish(*files, os.environ["GITHUB_SHA"])
+        main()
     except (OSError, ValueError, KeyError, BadZipFile, subprocess.CalledProcessError) as error:
         sys.exit(f"Publication stopped: {error}. Check the tag and any draft before retrying.")

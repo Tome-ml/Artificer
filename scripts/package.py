@@ -9,7 +9,7 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 from validate import ROOT, package_inputs, read_json, validate
 
 
-def package_bytes(root):
+def package_files(root):
     count, digest = validate(root)
     manifest = read_json(root / "plugin.json")
     guide = f"""# Artificer {manifest['version']}
@@ -58,6 +58,11 @@ It excludes the generated guide and build tools.
     for path in sorted((root / "skills").glob("*/SKILL.md")):
         guide += f"- [{path.parent.name}]({path.relative_to(root).as_posix()})\n"
     files["README.md"] = (guide + "\n[MIT license](LICENSE)\n").encode("utf-8")
+    return files
+
+
+def package_bytes(root):
+    files = package_files(root)
     output = io.BytesIO()
     with ZipFile(output, "w", compression=ZIP_STORED) as archive:
         for name, content in sorted(files.items()):
