@@ -56,9 +56,10 @@ Python and C++, two for CMake and YAML.
 - **CMake** scopes settings by target. Mark consumer dependencies `PUBLIC`, `PRIVATE` or
   `INTERFACE` as appropriate. Preserve exported names.
 
-Keep formatting local. Avoid reflowing unaffected code, moving files or switching between
-equivalent styles. Check the diff against public callers. In final verification run configured
-style checks and relevant consumer tests, including documentation checks where applicable.
+Keep formatting local. Preserve the project's Markdown conventions and leave unaffected
+lines intact. Avoid incidental moves and switches between equivalent styles. Check the
+diff against public callers. In final verification run configured style checks and
+relevant consumer tests, including documentation checks where applicable.
 
 ## Commit subjects
 

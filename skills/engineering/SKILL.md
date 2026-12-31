@@ -30,9 +30,11 @@ only for a concrete gap worth its support cost. Keep supported formats and usefu
 including causes. Preserve security, accessibility and data integrity. Avoid unrelated
 renames and speculative guards. A new option needs a caller with a distinct requirement.
 
-Update affected callers and fixtures. Trace changed defaults through setup and examples,
-including upgrades and troubleshooting. Correct only stale instructions. Keep useful
-comments. Add one only for a constraint a maintainer could otherwise miss.
+Update affected callers and fixtures. Trace user-visible changes through setup and examples,
+including upgrades and troubleshooting. Fill gaps where the procedure already lives.
+Leave accurate examples alone. Report the work in the response without adding plans or
+implementation summaries to the repository. Keep useful comments. Add one only for a
+constraint a maintainer could otherwise miss.
 
 For performance work, preserve a representative workload with units and a budget. If
 profiling must wait, treat the cause as provisional. Profile the original in final
@@ -42,7 +44,8 @@ verification and compare the same work, including blocking time or allocations w
 
 Before editing, record HEAD and inspect both diffs and hooks. Stage or commit only when user
 instructions or project policy permit it. With permission, finish one reversible outcome at
-a time. Include its tests and documentation. Never build the whole patch and split it later.
+a time. Include relevant tests and affected documentation. Never build the whole patch
+and split it later.
 
 Review the working tree, including untracked files. Stage explicit paths or hunks and inspect
 the complete staged diff. Could the tests pass while the caller still fails? Preserve unrelated

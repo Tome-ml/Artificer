@@ -26,8 +26,10 @@ Correct obsolete claims. Remove declaration summaries that repeat names, duplica
 instructions and change diaries. Cut decorative banners and prompt references. For new
 short comments use an initial capital and omit final punctuation where conventions allow.
 
-Preserve required documentation and tags. Explain ranges, units, special results and
-failure effects in complete sentences. Check docstrings against runtime help.
+Apply the same test to docstrings. A signature rarely needs a paraphrase. Document what
+callers could miss, such as units, valid ranges, special results or partial effects on
+failure. Use complete sentences. Preserve required tags and public documentation.
+Check runtime help before removing text.
 
 For a full cleanup include all maintained source, even commented-out code. Exclude
 generated and vendored files. Distinguish comments from fixtures and strings. Preserve

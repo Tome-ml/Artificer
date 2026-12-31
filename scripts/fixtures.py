@@ -19,7 +19,7 @@ from documentation import MARKDOWN, invalid_links
 
 GIT_CASES = {"engineering.incremental", "engineering.standing", "engineering.uncommitted"}
 STATIC_CASES = {"limit", "ticks", "delays", "scores", "priorities", "archive", "bridge",
-                "setup", "standalone-guide", "operator-rewrite"}
+                "setup", "standalone-guide", "operator-rewrite", "color-option"}
 
 
 def observe_commits(project, scenario, advance):
@@ -215,6 +215,10 @@ def inspect_edits(case, after):
     if key == "limit":
         if text != case["files"][first].replace("8 rows", "16 rows"):
             return "Expected only the documented limit to change"
+    elif key == "color-option":
+        if "--no-color" not in text or any(
+                part not in text for part in case["files"][first].strip().split("\n\n")):
+            return "Missing option or changes to accurate passages"
     elif key == "operator-rewrite":
         if "queue replay failed.log" not in text:
             return "Lost the recovery command"

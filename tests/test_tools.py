@@ -943,9 +943,12 @@ class EvaluationChecks(unittest.TestCase):
                     self.assertTrue(expected)
                     compile(code, key, "exec")
 
-    def grade_submission(self, scenario, edits, expected):
-        case = next(item["fixture"] for item in evaluate.scenarios(SOURCE, False, True)
+    def writable_case(self, scenario):
+        return next(item["fixture"] for item in evaluate.scenarios(SOURCE, False, True)
                     if item["scenario"] == scenario)
+
+    def grade_submission(self, scenario, edits, expected):
+        case = self.writable_case(scenario)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for name, content in case["files"].items():
@@ -980,9 +983,25 @@ class EvaluationChecks(unittest.TestCase):
             self.cli(rewrite, "--writable", "--codex", "fixed", "--repeat")
         run.assert_not_called()
 
+    def test_feature_note_preserves_existing_usage(self):
+        scenario = "engineering.color-option"
+        original = "# Ember\n\nEmber shows local logs.\n\n## View a log\n\n"
+        example = "Run `ember view app.log` to open the log."
+        for note in ("Use `--no-color` for plain output.", "Add `--no-color` to omit colors."):
+            updated = original + example + " " + note + "\n"
+            self.grade_submission(scenario, {"README.md": updated}, "passed")
+            self.grade_submission(scenario, {"README.md": original + note + "\n"}, "failed")
+
+    def test_documentation_review_does_not_require_a_docstring(self):
+        scenario = "comments.docstring"
+        source = self.writable_case(scenario)["files"]["clock.py"]
+        extra = source.replace("    return seconds", '    """Convert to milliseconds."""\n'
+                               "    return seconds")
+        self.grade_submission(scenario, {}, "passed")
+        self.grade_submission(scenario, {"clock.py": extra}, "failed")
+
     def test_preservation_and_line_counts(self):
-        case = next(item["fixture"] for item in evaluate.scenarios(SOURCE, False, True)
-                    if item["scenario"] == "publication.accurate")
+        case = self.writable_case("publication.accurate")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = root / "README.md"

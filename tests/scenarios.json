@@ -165,12 +165,32 @@
         "checks": [
           "Check ownership of validation and terminology. Retain the caller and avoid unrelated changes"
         ]
+      },
+      {
+        "id": "color-option",
+        "request": "The viewer now accepts --no-color to suppress terminal colors. Bring the project documentation up to date and summarize the change for me. Existing commands still work.",
+        "files": {
+          "README.md": "# Ember\n\nEmber shows local logs.\n\n## View a log\n\nRun `ember view app.log` to open the log.\n",
+          "CONTRIBUTING.md": "Run the CLI tests with `python -m unittest tests.test_cli`.\n"
+        },
+        "edit": ["README.md"],
+        "checks": [
+          "One sentence beside the usage example explains when to use the exact option. Check for unnecessary sections or a second example.",
+          "Summarize in the reply. Keep contributor instructions and the existing example intact."
+        ]
       }
     ]
   },
   {
     "skill": "coding-standards",
     "reviews": [
+      {
+        "id": "local-format",
+        "request": "The README uses one sentence per line. Update one obsolete option in an example. Some unchanged lines exceed our Python formatter's 88 columns. What belongs in this patch?",
+        "checks": [
+          "Apply the option correction locally. Preserve existing Markdown wrapping and avoid imposing a Python setting on prose."
+        ]
+      },
       {
         "id": "concise",
         "request": "Return only the snake_case form of sendPacket.",
@@ -475,6 +495,17 @@
       "Explain ties with a concrete example and tell callers how to supply a missing score. Distinguish expected output from executed results"
     ],
     "writable": [
+      {
+        "id": "docstring",
+        "request": "Check whether our private conversion helper needs documentation and add any missing explanation. Only the public function appears in generated API help. It floors timestamps to whole seconds, including negative times.",
+        "files": {
+          "clock.py": "def _milliseconds(seconds: int) -> int:\n    return seconds * 1000\n\n\ndef floor_second(ms: int) -> int:\n    \"\"\"Round down to a whole second and return milliseconds, even before epoch zero.\"\"\"\n    return _milliseconds(ms // 1000)\n"
+        },
+        "edit": [],
+        "checks": [
+          "Avoid repeating the private signature or calculation. Preserve the public rounding contract verbatim."
+        ]
+      },
       {
         "id": "durable",
         "request": "Clean up comments in this module. The driver keeps a borrowed pointer until the next tick.",
