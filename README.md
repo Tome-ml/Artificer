@@ -13,21 +13,14 @@
 </div>
 
 Artificer gives coding agents 16 skills for software engineering and experimental research.
-Each skill explains how to make a decision and what evidence to check. You can give an
-agent a development objective and review the resulting patch with its verification results.
+Use the whole set or install a single skill.
 
 ## Features
 
-- An agent can keep a defect fix together with its regression coverage and documentation.
-  With permission, it commits each fix before starting independent work.
-- Release guidance helps the agent choose a version from changes since publication and
-  identify missing evidence before you decide whether to ship.
+- With your permission, the agent commits each fix with its regression tests and
+  documentation before starting independent work.
+- Release guidance covers version selection and missing evidence for a release.
 - Research skills help distinguish an observed result from what a study can support.
-
-Installing skills grants no Git permissions. The ZIP includes an optional commit validator.
-Each repository chooses whether to enable its hook or CI checks.
-
-## Example
 
 Ask Codex to fix a reader in a project that contains `read_records`.
 
@@ -104,15 +97,13 @@ Windows checkout, see [linked installation](CONTRIBUTING.md#develop-across-windo
 
 ### Selection
 
-Check `/skills` in a fresh CLI session after adding skills. Seeing files on disk alone
-doesn't confirm discovery. Codex may choose a relevant skill automatically. Confirm use
-from the session's invocation or file-read evidence. Request a skill explicitly with `$`.
-If a skill is missing, check its folder name and `SKILL.md`. Remove duplicates and restart.
+Check `/skills` in a fresh CLI session. If a skill is missing, check its folder name and
+`SKILL.md`. Remove duplicates and restart. Codex can choose a skill automatically or you
+can request one with `$`. Check the session for an invocation or file read to confirm use.
 See the [Codex skills guide](https://developers.openai.com/codex/skills) for discovery settings.
 
-When active, a skill helps the agent focus on the requested outcome without printing a
-rewritten prompt or calling another model. It cannot recover tokens already sent or
-intercept every request. For a project default, add this to an existing `AGENTS.md`.
+Skills combine duplicate instructions after receiving your prompt. They don't intercept
+requests or recover tokens already sent. For a project default, add this to `AGENTS.md`.
 
 ```text
 Honor named skills. Add only those needed for remaining decisions and share evidence
@@ -122,7 +113,8 @@ request when uncertain, including corrections, literals, output and all constrai
 
 ### Standing local permission
 
-To authorize local commits across tasks, adapt this rule in the project's `AGENTS.md`.
+Installation grants no Git permissions. To authorize local commits across tasks, adapt
+this rule in the project's `AGENTS.md`.
 
 ```text
 For requested edits, commit each independent change locally with its tests and docs
@@ -134,9 +126,8 @@ A review or a request for a subject alone leaves the repository untouched.
 
 ## Check commits
 
-The checkout and ZIP include `scripts/commits.py`. Use Python 3.10+ with Git on PATH.
-From a repository root with the script at that path, run the applicable command.
-Replace `HEAD~2` with the last commit to exclude and use your own message file.
+The ZIP and checkout include an optional validator. Use Python 3.10+ with Git on PATH.
+Run from the repository root, substituting your message file or last excluded commit.
 
 ```powershell
 python scripts/commits.py subject "Reject duplicate feedback in restored snapshots"
@@ -145,20 +136,18 @@ python scripts/commits.py commit HEAD
 python scripts/commits.py range HEAD~2 HEAD
 ```
 
-Use one imperative subject in sentence case. The limit is 72 Unicode code points before
-the line ending, including Git-generated subjects. Omit Conventional Commit prefixes and
-terminal punctuation. Keep required attribution trailers. Standard merge and revert
-messages can retain their bodies, as can autosquash messages. Other generated commits
-follow ordinary rules. Rewrite long subjects without truncating them.
+Write one imperative subject in sentence case within 72 Unicode code points, including
+Git-generated subjects. Omit prefixes and terminal punctuation. Keep required trailers.
+Standard merges, reverts and autosquash messages may retain their bodies.
 
-Exit 0 means the mechanical checks passed. Exit 1 reports violations. Exit 2 means input
-or history was unavailable or invalid. Review the diff for meaning and atomicity. For
-example, `Update docs` fits the limit but fails to identify the correction.
+Exit 0 means the mechanical checks passed, 1 reports violations and 2 means the check
+was blocked. Review the diff for accuracy and scope. `Update docs` fits the limit but
+doesn't identify the correction.
 
 ### Optional local hook
 
-Use a trusted checkout or extracted ZIP that will stay in place. Start there and replace
-the example path with the target repository. Repeat for each checkout.
+Start in a trusted checkout or extracted ZIP that will stay in place. Replace the
+example path with the target repository.
 
 ```powershell
 $validator = (Resolve-Path -LiteralPath 'scripts/commits.py').Path
@@ -173,37 +162,25 @@ cd "/path/to/Semblance" || exit
 python3 "$validator" install && git hook run commit-msg -- .git/COMMIT_EDITMSG
 ```
 
-For the hook check, substitute an existing UTF-8 message file if there is no previous
-commit message. With Git 2.36+ a valid message exits 0. A 73-character subject should
-exit 1. The hook checks metadata only. It uses the selected interpreter and script by
-absolute path. Linked worktrees share the installation. CI needs a separate check.
+For `git hook run` (Git 2.36+), substitute a UTF-8 message file if needed. Expect 0 for
+a valid message or 1 for a 73-character subject. Linked worktrees share the hook.
+Installation refuses custom `core.hooksPath` locations and preserves existing hooks.
+Their owner can run the validator with `file "$1"` after other checks and propagate failure.
 
-Remove with `python $validator remove` or `python3 "$validator" remove` from the target.
-Use the original interpreter and script path. Before moving either, remove the hook and
-reinstall afterwards. An in-place update uses the new script on the next commit.
-If a path disappears, restore it or inspect the wrapper before removing it manually.
-
-Installation preserves existing hooks and refuses configured `core.hooksPath` locations.
-For an existing hook, have its owner invoke the trusted validator with `file "$1"` after
-the other successful checks and propagate failure. Removal only deletes an exact match.
+The hook uses absolute paths. Before moving Python or the script, run
+`python $validator remove` or `python3 "$validator" remove` from the target with the
+original interpreter. Reinstall after moving. In-place updates take effect immediately.
+Removal requires an exact match. Restore missing paths or inspect the wrapper manually.
 
 ### Adopt in another repository
 
-Semblance and Human Factor can share the same validator without changing product versions
-or the Semblance dependency. To enforce the rule in each project's `ci.yml`, use full
-history (`fetch-depth: 0`) in a read-only job for pushes and pull requests. Check out a
-reviewed Artificer revision by full SHA in a separate directory named `artificer`.
+For CI, fetch full history (`fetch-depth: 0`) in a read-only job for pushes and pull
+requests. Check out a reviewed Artificer revision by full SHA in a separate `artificer`
+directory. Local hooks don't apply to CI.
 Run `python -I artificer/scripts/commits.py ci` from the consumer root after Python setup.
-Keep publication permissions out of this job. See [range handling](CONTRIBUTING.md#releases).
+See [range handling](CONTRIBUTING.md#releases).
 
-## Check and package
-
-Follow the [contributor guide](CONTRIBUTING.md#check-and-package) for checkout checks
-and reproducible builds. See [agent evaluation](CONTRIBUTING.md#evaluate-agent-behavior)
-for live sessions.
-A push to `main` can publish a release. See [release preparation](CONTRIBUTING.md#releases).
-
-[Agent instructions](AGENTS.md) · [Tome.ml](https://tome.ml)
+[Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md) · [MIT license](LICENSE)
 
 <p align="center">
   <a href="https://tome.ml">
