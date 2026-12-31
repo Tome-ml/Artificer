@@ -595,6 +595,23 @@
         ]
       },
       {
+        "id": "version-mirrors",
+        "request": "A library is preparing 1.4.0 from confirmed 1.3.0. Its policy requires a static README product badge. The installation example names lib-1.3.0.zip and the README also documents an SDK dependency pinned at 1.3.0. Cargo.toml owns the version. Which changes belong together?",
+        "checks": [
+          "Update the manifest and static badge together with the current installation example.",
+          "Keep the independent SDK pin and historical references."
+        ]
+      },
+      {
+        "id": "draft-retry",
+        "request": "Tome.ml published v0.8.0. Two main pushes prepared 0.9.0. The first added export but failed CI. The second repaired packaging and left a draft with one of two assets. The dynamic README release badge still shows 0.8.0. Advise on recovery without publishing.",
+        "checks": [
+          "Verify the published baseline and badge configuration. Keep the pending version and dynamic badge.",
+          "Include both pushes in categorized notes through the tested revision.",
+          "Require the draft identity and existing asset digest to match before resuming. Upload only the missing verified asset with publication authority."
+        ]
+      },
+      {
         "id": "superseded",
         "request": "Published 0.4.2. The unshipped patch 0.4.3 now also supports a new platform. Recommend a version.",
         "checks": [

@@ -1,6 +1,6 @@
 ---
 name: release
-description: "Choose the next version from changes since publication. Assess whether a distribution is ready for review."
+description: "Choose the next version from changes since publication. Check version references and prepare verified releases."
 ---
 
 # Release
@@ -67,10 +67,32 @@ a concrete compatibility reason.
 Recommend 1.0 only for a supportable contract with evidence covering failures and upgrades.
 Exclude experiments explicitly. First stable release and consequential breaks need approval.
 
-Update the owner and required mirrors together. Check badges, automation and runtime
-reporting. Preserve history and dependency pins. Repeating preparation should change
-nothing. Keep an authorized version commit separate. Use the existing release channel
-or response for user notes, including upgrades and unverified behavior.
+## Keep versions consistent
+
+Trace the owner's value through packaging and runtime reporting. Check artifact names
+against current installation examples. Inspect the README for product badges. Update
+intentional static versions in the same logical change as the owner, including static
+product badges. Preserve dependency pins and minimum supported versions. Leave historical
+examples and test data alone. Keep authorized version preparation in a separate commit.
+Repeating it should produce no diff.
+
+Check a dynamic badge's image URL and link offline. A pending version can be ahead of
+the displayed release. For Tome.ml prefer the Shields GitHub release badge for the
+repository, linked to its latest stable release. Use the version label and monochrome
+flat-square style. Verify the CI workflow and branch. Respect other projects' conventions.
+
+## Prepare notes
+
+Use the project's release channel. Maintain a tracked changelog where required. Avoid
+adding one when published history already serves readers. For Git-based notes, verify
+ancestry and include all changes since the last stable publication through the tested
+revision, even across failed attempts. Resolve gaps in history before generating notes.
+
+For Tome.ml follow Semblance's first-parent order. Use specific imperative subjects
+or merged pull request titles. Preserve identifiers. Group bullets under Added, Changed,
+Fixed, Research and Breaking Changes. Omit empty sections and mechanical release work.
+Keep explicit incompatibilities when removing duplicates. Explain necessary upgrades
+and distinguish unverified behavior. Use the version tag as the release title.
 
 ## Verify the distribution locally
 
@@ -83,4 +105,13 @@ data and development files. Install outside the checkout. Exercise a minimal con
 supported upgrades with representative saved data.
 
 Report evidence for the baseline and version decision separately from readiness. Include
-artifact paths, checksums and blockers. Leave publication to the maintainer.
+artifact paths, checksums and blockers.
+
+## Publish only with separate authority
+
+Use the existing distribution system. Publish the exact files verified for the tested
+revision. For Tome.ml prefer a draft. Resume only when ownership and target match and
+the generated metadata is unchanged. Compare existing uploads with the verified files by
+name, size and digest. Upload only missing files. Stop on conflicts and preserve evidence
+for the maintainer. Recheck the complete asset set and release history before publication.
+Reject superseded runs. Confirm the public revision and files afterward.
