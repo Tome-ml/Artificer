@@ -5,37 +5,29 @@ description: "Compare quality or performance using new or supplied measurements.
 
 # Benchmarking
 
-Silently isolate the comparison from background.
-Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
-acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+Identify the decision the comparison must support.
+Silently merge only clear duplicates. Preserve exact requirements and later corrections,
+including output, full scope, permissions and test timing.
 
-What is the smallest difference that would justify a change? Choose a representative workload
-and a credible baseline. Each measure needs a unit and denominator over a stated time window.
-Specify which direction counts as improvement. With supplied results, identify missing controls
-before interpreting a gap.
+Define a useful difference and its direction. Give units, observation window and denominator.
+Choose a representative workload and credible baseline. Identify missing controls in supplied
+results.
 
 ## Comparable runs
 
-Confirm both implementations do equivalent work. Match inputs, information access, build
-modes, budgets, concurrency and cache state. Record revisions, commands, seeds, hardware,
-software versions and the backend actually used.
+Match work, inputs, information, build modes, budgets, concurrency and cache state.
+Record revisions, commands, seeds, hardware, software and actual backend.
 
-Vary run order across repetitions under explicit warmup and reset rules. If startup matters,
-report it separately. Measure instrumentation overhead. For asynchronous work, use device
-timers or synchronize at the timing boundaries.
+Balance run order across repetitions. Define warmup, reset and timing boundaries. Separate
+startup and inference from end-to-end cost where relevant. Measure instrumentation overhead.
+Use device timers or synchronize asynchronous work.
 
-State exactly what the timer covers. Inference may account for only part of end-to-end
-latency. Give the sample count with the median and a measure of variation. Reserve tail
-percentiles for samples large enough to support them. Express throughput as completed work
-per unit time at the stated load.
+Give sample count, median and variability. Reserve tail estimates for adequate samples.
+Report throughput at the stated load. Count every attempt once. Show how missing results,
+failures and timeouts affect denominators. Successful attempts alone cannot establish speedup.
 
-Name the memory tool and distinguish peaks from cumulative totals. For a change in memory
-use, give the baseline. Traced allocations alone cannot establish total process memory.
-Report host RAM separately from device memory.
-
-Account for every attempt without double counting. Distinguish completion from success and
-show how failures and timeouts enter each denominator. Identify missing observations.
-Timing only successful attempts cannot establish an overall speedup.
+For memory, identify tool and baseline. Separate peaks from cumulative allocations and
+host RAM from device memory. Traced allocations cannot establish total process memory.
 
 For agents, match the task revision, prompts, model settings, permissions and environment.
 Compare a control without skills with an archived version and the candidate. Balance order
@@ -55,11 +47,10 @@ Report raw values and absolute changes in consistent units. A rise from 8/10 to 
 10 percentage points, a 12.5% increase relative to the baseline rate. Relative change is
 undefined at a zero baseline. Check a calculation against the original observations.
 
-Keep benchmark fixes independent of candidate changes so the baseline remains usable.
-With user or project commit permission, preserve user edits and review both diffs in full.
-Commit each unit locally with tests and docs. Confirm it before starting independent work.
-Use imperative sentence case within 72 Unicode code points without prefixes or final
-punctuation. Respect test timing and check the introduced range in final verification.
+With user or project commit authority, review full working and staged diffs. Preserve user
+edits. Commit each benchmark change locally with tests and docs before unrelated work.
+Confirm each commit. Use imperative sentence case (72 Unicode code points maximum, no
+prefix or terminal punctuation). Check the range in final verification.
 
 Weigh the measured difference against the practical cost of changing systems. Retain
 regressions and negative results. An inconclusive result leaves equivalence open. A favorable

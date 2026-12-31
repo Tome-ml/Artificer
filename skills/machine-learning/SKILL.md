@@ -5,9 +5,9 @@ description: "Develop or diagnose predictive models and learned policies, includ
 
 # Machine learning
 
-Silently isolate the learning objective from background.
-Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
-acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+Define what would justify learning for this task.
+Silently merge only clear duplicates. Preserve exact requirements and later corrections,
+including output, full scope, permissions and test timing.
 
 Define the prediction or decision and what errors cost. Compare with the current system
 and a simple rule using the same information. Save a pre-training score. Isolate learning
@@ -30,19 +30,14 @@ under the shift expected in deployment.
 
 ## Training and deployment limits
 
-Check a small known pattern with existing tools before a pilot. Set limits on trial count,
-batch size, sequence length and replay storage. The pilot should measure wall time and peak
-memory on the host and device under the intended workload, including other applications
-that share the device.
+Check a known pattern before scaling up. Bound trials, batch size, sequence length and replay
+storage. Pilot under actual contention. Measure time and peak host and device memory. Record
+code and data revisions, commands, schemas, preprocessing, configuration, seeds and sources
+of nondeterminism.
 
-For reproduction, record code and data revisions, commands, schemas, preprocessing,
-configuration, seeds and nondeterministic operations.
-
-For a policy, define observations and allowed actions. Specify how rewards and resets work
-within the step budget. Inspect a short trajectory for invalid actions or ways to earn reward
-while failing the task. A time limit can interrupt a nonterminal state. Account for that
-difference when estimating future rewards. Offline logs alone cannot establish the value of
-untried actions.
+For policies specify observations, actions, rewards, resets and step budget. Inspect a
+trajectory for invalid actions and rewards without task success. Treat truncation separately
+from terminal states when estimating future rewards. Logs alone cannot value untried actions.
 
 For online learning, replay in arrival order against a frozen model. Score each prediction
 before updating from its label. Match delayed
@@ -60,11 +55,10 @@ Examine costly errors by group. For probability estimates, compare predictions w
 frequencies. Interpret the effect size and uncertainty against a practical threshold. Better
 predictions alone say little about the user's experience.
 
-Keep each model change with the evaluation needed to interpret it.
-With user or project commit permission, preserve user edits and review both diffs in full.
-Commit each unit locally with tests and docs. Confirm it before starting independent work.
-Use imperative sentence case within 72 Unicode code points without prefixes or final
-punctuation. Respect test timing and check the introduced range in final verification.
+With user or project commit authority, review full working and staged diffs. Preserve user
+edits. Commit each model change locally with tests and docs before unrelated work.
+Confirm each commit. Use imperative sentence case (72 Unicode code points maximum, no
+prefix or terminal punctuation). Check the range in final verification.
 
 During final verification, compare exported predictions with the original on fixed inputs
 and measure end-to-end cost. Set an inference deadline. Fall back to a known rule on timeout

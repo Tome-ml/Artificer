@@ -5,18 +5,17 @@ description: "Choose the next version from changes since publication. Assess whe
 
 # Release
 
-Silently isolate the version decision and authorized actions from background.
-Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
-acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+Distinguish a version decision from authorized release preparation.
+Silently merge only clear duplicates. Preserve exact requirements and later corrections,
+including output, full scope, permissions and test timing.
 
-Check CI triggers before taking action. A push alone may publish a release. Keep preparation
-local. If user instructions or project policy authorize commits, review both diffs and
-commit each complete change with its tests and docs before starting independent work.
-Stage only owned changes and inspect the full staged diff. Confirm each commit and preserve
-user edits. Continue under that permission without advancing the test schedule. Check the
-whole introduced history in final verification. Use imperative sentence case within 72 Unicode
-code points without prefixes or terminal punctuation. Obtain separate authority for pushes,
-tags, publication, deployment or history changes.
+Inspect CI triggers. A push can publish. Keep preparation local. Remote actions, tags
+and history rewrites need separate authority.
+
+With user or project commit permission, preserve user edits. Stage only owned changes.
+Review both diffs in full and commit each unit locally with tests and docs. Confirm it
+before independent work. Use imperative sentence case within 72 Unicode code points without
+prefixes or final punctuation. Check the introduced range in final verification.
 
 ## Find the baseline
 
@@ -68,26 +67,20 @@ a concrete compatibility reason.
 Recommend 1.0 only for a supportable contract with evidence covering failures and upgrades.
 Exclude experiments explicitly. First stable release and consequential breaks need approval.
 
-Update the authority and applicable mirrors together. Derive runtime reporting and artifact
-names where possible. Check current badges, instructions and release automation. Preserve
-historical records and independent dependency versions. Rerunning synchronization should
-leave the tree unchanged. Prepare user notes from actual outcomes in the existing release
-mechanism or review response. Explain upgrade steps and unverified behavior. Keep version
-preparation in a distinct commit when authorized.
+Update the owner and required mirrors together. Check badges, automation and runtime
+reporting. Preserve history and dependency pins. Repeating preparation should change
+nothing. Keep an authorized version commit separate. Use the existing release channel
+or response for user notes, including upgrades and unverified behavior.
 
 ## Verify the distribution locally
 
-During final verification, run the project's release checks. Build twice from an unchanged
-snapshot with the same tools and settings in separate output directories. Compare bytes.
-If they differ, check timestamps, file order, modes and embedded paths.
+Run project release checks in final verification. Build identical inputs twice with the
+same tools in separate directories. Compare bytes and checksums. Investigate differences
+in timestamps, file order, modes and paths.
 
-Check the contents against the intended distribution, including filenames and versions.
-The package must include required licenses and notices. Exclude development files along with
-private data and local settings. Verify checksums computed from the exact files to be shipped.
+Inspect names, versions, licenses and required notices. Exclude private settings, personal
+data and development files. Install outside the checkout. Exercise a minimal consumer and
+supported upgrades with representative saved data.
 
-Install outside the source tree in a clean environment and run a minimal consumer. Where
-relevant, test an upgrade from an earlier supported version with representative saved data.
-
-Report readiness with the artifact paths and checksums, noting actual results and outstanding
-limitations. Include the published baseline and current version with evidence for the
-recommendation. Publication remains the maintainer's decision.
+Report evidence for the baseline and version decision separately from readiness. Include
+artifact paths, checksums and blockers. Leave publication to the maintainer.

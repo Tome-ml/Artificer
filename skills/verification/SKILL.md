@@ -5,9 +5,9 @@ description: "Plan or add regression coverage and verify an existing change agai
 
 # Verification
 
-Silently isolate the required evidence from background.
-Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
-acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+Identify the evidence requested for each contract.
+Silently merge only clear duplicates. Preserve exact requirements and later corrections,
+including output, full scope, permissions and test timing.
 
 Unless the user or project explicitly requires another workflow, defer executable checks until
 implementation is complete. For a verification-only request, start with the finished work.
@@ -56,8 +56,5 @@ If a check fails, stay in final verification. Fix the cause within scope and rep
 checks, including invalidated builds. Never hide errors or weaken assertions. Change an
 expected result only when the contract justifies it.
 
-Report the environment and commands with the counts that support each claim. A check
-**passed** if it met expectations or **failed** if it ran and missed them. Mark a check
-**skipped** if deliberately omitted or **blocked** if a prerequisite was missing. Identify
-behavior that remains **unverified**, including live hosts or platforms you could not
-exercise. Name the next check that would resolve the uncertainty.
+Report environment, commands and counts. Distinguish passed checks from failures, deliberate
+skips and missing prerequisites. Name unverified behavior and the next decisive check.

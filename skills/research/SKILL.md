@@ -5,9 +5,9 @@ description: "Evaluate prior work or datasets for a technical question and asses
 
 # Research
 
-Silently isolate the research question from background.
-Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
-acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+Identify the claim and search limits.
+Silently merge only clear duplicates. Preserve exact requirements and later corrections,
+including output, full scope, permissions and test timing.
 
 What finding would change the decision? Define the mechanism under study and the population
 or workload it applies to. Specify the comparison and an observable outcome.
@@ -23,27 +23,22 @@ within scope. Report in the requested format without adding a research file by d
 
 ## Weigh the evidence
 
-A developer's account may establish how a system works. To judge its effect, look for
-comparisons with credible controls. Did the methods have access to the same information
-and comparable budgets? Examine how sampling and failures affect the estimate and its
-uncertainty. If conditions differ, keep incompatible scores separate. Do those differences
-explain the disagreement? Report any conflict the evidence leaves unresolved.
+An implementation establishes behavior. To judge effects compare controls, available
+information and budgets. Account for sampling, failures and uncertainty. Keep incompatible
+scores separate and report unexplained conflicts.
 
-For a dataset, trace how the records were collected and whether they represent the intended
-population. Check missing labels and overlap with training data. Compare dates and inclusion
-rules with the intended deployment. Shared samples can make apparent replications dependent.
-Do access terms permit this use? Identify what replication would require, including
-code, data, new observations and computing resources.
+Check dataset provenance and license against intended use. Examine dates, population
+coverage, missing labels and training overlap. Shared samples weaken independence.
+Specify the data, code and resources replication requires.
 
 For a learned method, look for results against a cheap fixed rule. If a search system added
 query expansion while enlarging its index, seek a comparison that varies expansion alone
 with index size and retrieval budget held fixed.
 
-Leave Git untouched for an answer alone. Keep requested data corrections traceable.
-With user or project commit permission, preserve user edits and review both diffs in full.
-Commit each unit locally with tests and docs. Confirm it before starting independent work.
-Use imperative sentence case within 72 Unicode code points without prefixes or final
-punctuation. Respect test timing and check the introduced range in final verification.
+With user or project commit authority, review full working and staged diffs. Preserve user
+edits. Commit each research revision locally with tests and docs before unrelated work.
+Confirm each commit. Use imperative sentence case (72 Unicode code points maximum, no
+prefix or terminal punctuation). Check the range in final verification.
 
 Compare the actual mechanism with its nearest predecessor. A new application or name
 alone cannot establish a new method. Separate published findings

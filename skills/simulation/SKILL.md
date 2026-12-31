@@ -5,9 +5,9 @@ description: "Build an offline simulation or event replay and check whether rese
 
 # Simulation
 
-Silently isolate the replay requirements from background.
-Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
-acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+Identify what the requested replay must reproduce.
+Silently merge only clear duplicates. Preserve exact requirements and later corrections,
+including output, full scope, permissions and test timing.
 
 Model only effects that could change the requested outcome. Use the project's runner or
 a small fixture independent of host callbacks. Document approximations that limit transfer.
@@ -37,28 +37,21 @@ Define what survives reset. A snapshot must capture everything needed to resume,
 the clock, pending events and random streams. Version snapshots and event records. Validate
 a restore before replacing live state.
 
-Keep a state change with its format migration and replay cases.
-With user or project commit permission, preserve user edits and review both diffs in full.
-Commit each unit locally with tests and docs. Confirm it before starting independent work.
-Use imperative sentence case within 72 Unicode code points without prefixes or final
-punctuation. Respect test timing and check the introduced range in final verification.
+With user or project commit authority, review full working and staged diffs. Preserve user
+edits. Commit each transition change locally with tests and docs before unrelated work.
+Confirm each commit. Use imperative sentence case (72 Unicode code points maximum, no
+prefix or terminal punctuation). Check the range in final verification.
 
-During final verification, run the same trace twice with an unrelated trial in between.
-Reset before every trial. As a separate check, change one input that should affect the
-result. Distinguish completion, timeout, crash and missing records.
+During final verification reset before each trial. Repeat the trace around an unrelated
+trial and vary one influential input as a control. Distinguish completion, timeout, crash
+and missing telemetry.
 
-Where snapshots are supported, compare the next transitions after restore with an uninterrupted
-run. Include historical snapshots and invalid versions. A failed restore must preserve the
-previous state.
+Compare continuation after restore with uninterrupted execution. Try historical snapshots
+and reject invalid versions without mutation. Compare backends on identical inputs against
+independent references. Require exact decisions and event order. Set tolerances by precision
+and units. Investigate drift and nonfinite values. Compare stochastic distributions over
+independent trials.
 
-Compare runtimes on identical inputs and retain independent reference implementations.
-Discrete decisions and event order should agree exactly. Numerical tolerances depend on the
-model's precision and units. Check accumulated drift and nonfinite values on long runs.
-A small error that flips a discrete decision needs investigation. For stochastic claims,
-compare distributions across trials.
-
-Include the scenario version and settings with the replay command. Report expected and
-observed outcomes, noting unrun checks. If results differ, show the first divergence in a
-short anonymized trace. A repeatable replay still needs independent observations to establish
-how well it represents real behavior. Label synthetic data and explain which assumptions
-limit transfer.
+Report expected and actual results with version, settings and replay command. Identify
+unrun checks or the first divergence in a short anonymized trace. Label synthetic data.
+Realism requires independent observations.
