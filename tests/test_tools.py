@@ -333,6 +333,60 @@ class PackageChecks(unittest.TestCase):
         validate(self.root)
         self.assertTrue(path.read_text(encoding="utf-8").endswith(history))
 
+    def test_linked_readme_badges(self):
+        path = self.root / "README.md"
+        original = path.read_text(encoding="utf-8")
+        for old, new in (
+            ("release/Tome-ml", "release/Wrong"),
+            ("release/Tome-ml/Artificer", "release/Tome-ml/Semblance"),
+            ("/github/v/release/", "/github/v/tag/"),
+            ("img.shields.io", "badges.example.com"),
+            ("label=version", "label=release"),
+            ("label=version", "label=version&include_prereleases"),
+            ("color=111111", "color=red"),
+            ("style=flat-square", "style=flat"),
+            ("labelColor=555555", "labelColor=444444"),
+            ("Artificer/releases/latest", "Artificer/releases"),
+            ("Artificer/releases/latest", "Other/releases/latest"),
+            ("status/Tome-ml", "status/Wrong"),
+            ("status/Tome-ml/Artificer", "status/Tome-ml/Other"),
+            ("ci.yml?branch=main", "other.yml?branch=main"),
+            ("branch=main", "branch=main&branch=other"),
+            ("Artificer/actions/workflows", "Other/actions/workflows"),
+            ("[![Latest release]", "![Latest release]"),
+            ("[![CI]", "![CI]"),
+        ):
+            with self.subTest(change=new):
+                self.assertIn(old, original)
+                path.write_text(original.replace(old, new, 1), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "badge"):
+                    validate(self.root)
+        for marker in ("[![Latest release]", "[![CI]"):
+            lines = [line for line in original.splitlines() if not line.startswith(marker)]
+            path.write_text("\n".join(lines), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "missing linked badges"):
+                validate(self.root)
+
+    def test_version_badges_track_publication_independently_of_preparation(self):
+        self.edit_manifest(lambda data: data.update(version="1.2.3"))
+        path = self.root / "README.md"
+        text = path.read_text(encoding="utf-8").replace(
+            "label=version&color=111111", "color=111111&label=version")
+        text += ("\nPublished 1.2.2 with tool 3.5.8. Minimum supported version is 1.1.0.\n"
+                 "![Python](https://img.shields.io/badge/Python-3.12-black)\n"
+                 "![SDK](https://img.shields.io/github/v/release/owner/dependency)\n")
+        path.write_text(text + "\nCurrent version: 1.2.3\n", encoding="utf-8")
+        validate(self.root)
+        for other in ("badge/version-v1.2.2-black", "badge/Artificer-1.2.3-black",
+                      "static/v1?label=version&message=1.2.2&color=black"):
+            path.write_text(text + f"![Version](https://img.shields.io/{other})\n",
+                            encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "dynamic"):
+                validate(self.root)
+        path.write_text(text + "\n**Current Artificer version**: 1.2.2\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "disagrees"):
+            validate(self.root)
+
     def test_workflow_checks_history_before_packaging_and_limits_writes(self):
         workflow = (self.root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         checks, publish = workflow.split("\n  publish:\n")

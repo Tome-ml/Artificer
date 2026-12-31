@@ -127,9 +127,59 @@ def check_command(root, line):
             raise ValueError(f"Unknown documented option {arg} for {script}")
 
 
+def check_badges(blocks, version):
+    repo = "Tome-ml/Artificer"
+    style = {"color": ["111111"], "style": ["flat-square"], "labelColor": ["555555"]}
+    required = {
+        "Latest release": (f"/github/v/release/{repo}", "releases/latest",
+                           {**style, "label": ["version"]}),
+        "CI": (f"/github/actions/workflow/status/{repo}/ci.yml", "actions/workflows/ci.yml",
+               {**style, "label": ["CI"], "branch": ["main"]}),
+    }
+    seen = set()
+    for block in blocks:
+        if block.type != "inline":
+            continue
+        text = "".join(t.content for t in block.children if t.type in {"text", "code_inline"})
+        current = re.match(r"(?i)^(?:current (?:artificer )?version|artificer version)"
+                           r"\s*(?::|is)\s*v?(\d+\.\d+\.\d+(?:[-+][\w.-]+)?)", text)
+        if current and current[1] != version:
+            raise ValueError("README.md: current version disagrees with plugin.json")
+        destination = None
+        for token in block.children:
+            if token.type == "link_open":
+                destination = token.attrGet("href")
+                workflow = f"https://github.com/{repo}/actions/workflows/"
+                if destination.startswith(workflow) and destination != workflow + "ci.yml":
+                    raise ValueError("README.md: stale workflow link")
+            elif token.type == "link_close":
+                destination = None
+            elif token.type == "image":
+                source = urlsplit(token.attrGet("src"))
+                query = parse_qs(source.query, keep_blank_values=True)
+                path = unquote(source.path)
+                if (path.startswith(("/badge/", "/static/")) and (
+                        re.match(r"(?i)/badge/(?:version|artificer(?:[ _]version)?)-v?\d", path)
+                        or query.get("label") in (["version"], ["Artificer"])
+                        or token.content.casefold() in {"version", "artificer version"})):
+                    raise ValueError("README.md: use the dynamic Artificer release badge")
+                for label, (endpoint, link, params) in required.items():
+                    if token.content != label and path != endpoint:
+                        continue
+                    if (label in seen or source.scheme != "https"
+                            or source.netloc != "img.shields.io" or source.path != endpoint
+                            or source.fragment or query != params
+                            or destination != f"https://github.com/{repo}/{link}"):
+                        raise ValueError(f"README.md: check the {label} badge and its link")
+                    seen.add(label)
+    if seen != required.keys():
+        raise ValueError(f"README.md: missing linked badges for {sorted(required.keys() - seen)}")
+
+
 def check_guide(path, root, skills, version):
     content = path.read_text(encoding="utf-8")
-    for block in MARKDOWN.parse(content):
+    blocks = MARKDOWN.parse(content)
+    for block in blocks:
         if block.type == "fence" and block.info in {"powershell", "sh", "bash", "text"}:
             for line in block.content.splitlines():
                 if block.info == "text" and line.startswith("$"):
@@ -143,6 +193,7 @@ def check_guide(path, root, skills, version):
                 check_command(root, token.content)
     if path != root / "README.md":
         return
+    check_badges(blocks, version)
     links = {target for _, target in references(path)[0]}
     workflow = root / ".github/workflows/ci.yml"
     if not workflow.is_file():
@@ -150,21 +201,6 @@ def check_guide(path, root, skills, version):
     for name in skills:
         if f"skills/{name}/SKILL.md" not in links:
             raise ValueError(f"README.md: missing skill link for {name}")
-    for target in links:
-        parts = urlsplit(target)
-        if (parts.path.startswith("/github/v/release/") and
-                parts.path != "/github/v/release/Tome-ml/Artificer"):
-            raise ValueError("README.md: check the release badge repository")
-        if parts.path.startswith("/github/actions/workflow/status/"):
-            if (parts.path != "/github/actions/workflow/status/Tome-ml/Artificer/ci.yml"
-                    or parse_qs(parts.query).get("branch") != ["main"]):
-                raise ValueError("README.md: CI badge must track ci.yml on main")
-        if "/actions/workflows/" in parts.path and parts.path != (
-                "/Tome-ml/Artificer/actions/workflows/ci.yml"):
-            raise ValueError("README.md: stale workflow link")
-        badge = re.fullmatch(r"/badge/version-v?([\d.]+)-[^/]+", parts.path)
-        if badge and badge[1] != version:
-            raise ValueError("README.md: version badge disagrees with plugin.json")
     for example in re.findall(r"^Copy-Item -LiteralPath '([^']+)'", content, re.MULTILINE):
         if example.replace("\\", "/") not in {f"./skills/{name}" for name in skills}:
             raise ValueError(f"README.md: invalid skill installation path {example}")

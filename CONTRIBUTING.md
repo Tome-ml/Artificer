@@ -64,10 +64,13 @@ python -m unittest discover -s tests -v
 python scripts/package.py
 ```
 
-Validation checks the sole root README for skill references and the workflow badge.
-It compares simple Python command examples with literal argparse declarations. Review combinations
-and run the examples separately. Standards checks include prose and local Markdown links,
-including common heading anchors and HTML images. External URLs need a separate check.
+Validation checks the sole root README for skill references and linked badges offline.
+The release badge tracks GitHub's latest stable publication, which can lag behind
+`plugin.json`. Keep the CI badge on main and preserve the monochrome flat-square style.
+Validation compares simple Python command examples with literal argparse declarations.
+Review combinations and run the examples separately. Standards checks include prose and
+local Markdown links, including common heading anchors and HTML images. External URLs
+need a separate check.
 The checker also flags whitespace errors and ambiguous paths. Git supplies tracked and
 nonignored files. Outside Git, discovery skips common dependency and build folders.
 EditorConfig support covers common filename patterns and basic text settings.
