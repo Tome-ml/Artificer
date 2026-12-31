@@ -10,6 +10,11 @@ documentation for the matching runtime and API or SDK version. If any of these a
 say so. Start with one read-only observation through the simplest supported path. A file or
 local queue may suffice.
 
+Trace the host's actual dependency pin and runtime requirements. A newer upstream release
+alone gives no reason to change them. Check each supported combination against its protocol
+and saved state. Document any required migration beside the host setup steps. If access is
+missing, name the specific consumer behavior that still needs evidence.
+
 ## Host lifecycle
 
 The host decides when the component runs and which actions to apply. Keep optional dependencies

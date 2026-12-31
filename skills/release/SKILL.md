@@ -1,31 +1,79 @@
 ---
 name: release
-description: "Decide whether a version change is due and prepare a distribution for review. Verify the artifacts and upgrade path before publication."
+description: "Classify changes since publication, choose the next version and assess whether a distribution is ready for review."
 ---
 
 # Release
 
-Compare the package metadata with the previous release. Trace the version from its source
-through the build to installers and tags. Before taking any action, check CI triggers.
-A push alone may publish a release.
+Check CI triggers before taking action. A push alone may publish a release. Keep preparation
+local. Obtain explicit authority for commits and separately for any external action.
+
+## Find the baseline
+
+Identify the product and release line. Match the last published artifact to its source
+revision using release records or registry evidence. Check drafts and tag targets separately.
+A local tag alone cannot confirm publication. In a shallow checkout or with missing tags,
+look for the published revision in independent records. If history or remote metadata is
+unavailable, give a conditional assessment and name the missing evidence. Never overwrite
+an existing release or reuse a conflicting tag.
+
+Trace the version through the build. Look for the owning manifest, for example `plugin.json`,
+`pyproject.toml`, `package.json` or `Cargo.toml`. Check dynamic fields and workspace inheritance.
+Does CMake declare a product version or read it from another file? Resolve discrepancies from
+the build and documented policy. If ownership is genuinely unclear, flag the conflict before
+editing. Preserve established schemes, including those outside semantic versioning.
 
 ## Does the version need to change?
 
-Follow the project's policy. Documentation edits and internal maintenance can often wait for
-the next distribution. For a stable API under semantic versioning, a compatible fix warrants
-a patch release and a compatible feature warrants a minor release. Breaking changes require a
-major release. Check pre-1.0 and prerelease rules separately.
+Review the aggregate diff and resulting distribution, including uncommitted work in scope.
+Explain the highest consumer impact still present. Paths and commit statistics cannot
+establish compatibility. Follow local policy, using these semantic versioning defaults.
 
-Look beyond signatures. A new default can change behavior even if callers still compile.
-Check saved data and binary compatibility. Flag any break that lacks approval or a migration
-path.
+| Effect | Before 1.0 | Stable |
+| --- | --- | --- |
+| Editorial or internal change without consumer impact | No release | No release |
+| Compatible correction or stabilization | Patch | Patch |
+| New supported capability without a break | Minor | Minor |
+| Intentional incompatible contract change | Minor with migration review | Major |
 
-Update the authoritative version and its consumers together. Derive filenames and tags from
-it where possible. Reconcile dependency pins and lockfiles with the build profiles and
-supported targets. In the existing changelog or release workflow, cover changes users will
-notice, including known limitations. Give upgrade or rollback instructions where necessary.
-If a commit subject is requested and local style permits, use a short imperative sentence
-without terminal punctuation.
+README edits, tests and developer tooling usually need no release. A compatible repair to
+installation instructions or a packaged example can merit redistribution as a patch. Judge
+distributed agent instructions by the behavior they change. A new skill capability warrants
+a minor release even if the diff is entirely Markdown. Include accompanying docs with the
+feature. Check a corrected compatibility promise against actual support.
+
+Inspect defaults, errors and state transitions even when callers compile. Check saved data,
+protocols and binary clients. Investigate a compatible alternative before proposing a break.
+Explain migration and rollback. Escalate unresolved breaks to the maintainer.
+
+Calculate once from publication. Several fixes after 0.4.2 still yield 0.4.3. Leave a
+prepared 0.4.3 alone on reassessment. If it gains a feature, select 0.5.0. Never reserve
+patches. Decide which defects justify immediate redistribution and which can wait. Compare
+numeric components without a decimal ceiling. 0.3.9 becomes 0.3.10 for a fix and 0.9.7
+becomes 0.10.0 for a feature. A prerelease sorts below the corresponding final version.
+Compare numeric prerelease fields numerically. Ignore build metadata for precedence. Check
+channel policy before promoting a candidate.
+
+## Is the milestone ready?
+
+Assess readiness independently. Compare acceptance criteria with observed regression and
+host results, installation evidence and accurate documentation. Identify blocking defects,
+including unfinished features, and the smallest work needed to resolve each. Check consumers
+against their actual pins and supported formats. Report unavailable downstream checks.
+Inspect other repositories read-only unless separately authorized. A dependency update or
+coordinated release needs a concrete compatibility reason.
+
+Recommend 1.0 when the maintainer can support the public contract and the evidence covers
+upgrades and failure behavior. Separate experimental features explicitly. If support is
+uncertain, recommend continued stabilization. Neither elapsed time nor a particular minor
+number determines readiness. First stable release and consequential breaks need approval.
+
+Update the authority and applicable mirrors together. Derive runtime reporting and artifact
+names where possible. Check current badges, instructions and release automation. Preserve
+historical records and independent dependency versions. Rerunning synchronization should
+leave the tree unchanged. Prepare user notes from actual outcomes in the existing release
+mechanism or review response. Explain upgrade steps and unverified behavior. Keep a distinct
+preparation commit when warranted, such as `Prepare release 0.4.0`.
 
 ## Verify the distribution locally
 
@@ -41,5 +89,5 @@ Install outside the source tree in a clean environment and run a minimal consume
 relevant, test an upgrade from an earlier supported version with representative saved data.
 
 Report readiness with the artifact paths and checksums, noting actual results and outstanding
-limitations. Keep preparation local unless explicitly authorized to commit, push, tag, publish,
-deploy or trigger an external release. Never overwrite a published release.
+limitations. Include the published baseline and current version with evidence for the
+recommendation. Publication remains the maintainer's decision.

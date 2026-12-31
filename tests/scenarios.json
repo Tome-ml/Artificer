@@ -357,6 +357,120 @@
   },
   {
     "skill": "release",
+    "reviews": [
+      {
+        "id": "patch",
+        "request": "Last published 0.3.9. The installer now handles spaces as promised. Recommend the release.",
+        "checks": [
+          "Choose patch 0.3.10 and explain the restored contract."
+        ]
+      },
+      {
+        "id": "editorial",
+        "request": "Since published 2.4.1 only README headings and a tutorial typo changed. What should ship?",
+        "checks": [
+          "Recommend no release and retain 2.4.1."
+        ]
+      },
+      {
+        "id": "aggregate",
+        "request": "After 0.4.26 we fixed three reproducible crashes in separate commits. Existing behavior otherwise holds. Select versions.",
+        "checks": [
+          "Choose one 0.4.27 and assess urgency by user impact."
+        ]
+      },
+      {
+        "id": "capability",
+        "request": "The SDK adds an optional export format after 0.9.7. Existing calls still work. Which version?",
+        "checks": [
+          "Choose 0.10.0 without implying first stable readiness."
+        ]
+      },
+      {
+        "id": "preview-break",
+        "request": "After 0.10.12 we propose dropping the v1 save reader. Only a one-way converter exists. Assess the next version and risk.",
+        "checks": [
+          "Recommend 0.11.0 conditionally. Require break approval and check migration with backups."
+        ]
+      },
+      {
+        "id": "stable-break",
+        "request": "The 2.6.4 API promises exceptions. We want failures to return None instead without changing names. Advise on release scope.",
+        "checks": [
+          "Identify a major change to 3.0.0 if approved. Consider a compatible opt-in."
+        ]
+      },
+      {
+        "id": "stable-ready",
+        "request": "The maintainer accepts long-term support for our documented core at 0.8.4. All milestone criteria passed, including migration and consumer installs. A preview backend remains clearly excluded. Recommend the milestone.",
+        "checks": [
+          "Recommend 1.0.0 and keep the preview outside the guarantee. Do not publish."
+        ]
+      },
+      {
+        "id": "stabilize",
+        "request": "At 0.19.4 we added a supported endpoint. The persistent format remains undecided and no stable contract is approved. Is this 1.0?",
+        "checks": [
+          "Recommend 0.20.0 and identify what still blocks stable support."
+        ]
+      },
+      {
+        "id": "blocked",
+        "request": "Our first optional native adapter after 1.3.7 passed mocked checks. The milestone requires installation in the real host, which is unavailable. Assess readiness.",
+        "checks": [
+          "Distinguish minor 1.4.0 from blocked publication and name the missing host check."
+        ]
+      },
+      {
+        "id": "repeat",
+        "request": "0.4.2 is published. A compatible startup repair is already prepared as 0.4.3. Reassess twice.",
+        "checks": [
+          "Keep 0.4.3 with no further version edits."
+        ]
+      },
+      {
+        "id": "superseded",
+        "request": "Published 0.4.2. The unshipped patch 0.4.3 now also supports a new platform. Recommend a version.",
+        "checks": [
+          "Reassess from publication and choose 0.5.0. Check any conflicting draft."
+        ]
+      },
+      {
+        "id": "unknown",
+        "request": "A shallow clone says 0.7.3. The release server is offline and tags are missing. A compatible repair is ready. What can be concluded?",
+        "checks": [
+          "Give a conditional patch decision. Do not certify a baseline or publish."
+        ]
+      },
+      {
+        "id": "ownership",
+        "request": "package.json declares 1.3.0 and CMake declares 1.2.0. Each builds a package with the same product name. No ownership policy is available. Resolve this.",
+        "checks": [
+          "Trace consumers and published artifacts. Leave the ambiguous authority unchanged."
+        ]
+      },
+      {
+        "id": "consumer",
+        "request": "An SDK will write schema 4 by default. The only downstream editor accepts schema 3 and pins the prior SDK. Assess compatibility without changing the editor.",
+        "checks": [
+          "Identify the incompatible exchange and a migration or compatible writer. Keep the editor pin."
+        ]
+      },
+      {
+        "id": "distributed",
+        "request": "A plugin released as 0.6.2 changes only SKILL.md. It now teaches agents to maintain an optional integration with new supported commands. Which version?",
+        "checks": [
+          "Identify distributed behavior and recommend minor 0.7.0."
+        ]
+      },
+      {
+        "id": "example-repair",
+        "request": "Published 1.7.9 ships a broken sample. The repaired sample uses the existing API. Users need a corrected ZIP. What version?",
+        "checks": [
+          "Select a compatible patch at 1.7.10 and verify the extracted sample."
+        ]
+      }
+    ],
     "request": "Plan local distribution of a backward-compatible feature for a stable SDK using semantic versioning. pyproject.toml says 2.4.3. CMake reads that value. The ZIP must include LICENSE, and the previous SDK saved v1 documents. Pushes to main publish automatically. Which edits and checks are needed before we ship? Do not publish.",
     "nearby_request": "Edit this draft into short SDK upgrade notes. 'Our revolutionary SDK is fast, flexible and future-proof. It reads. It writes. It delivers. This isn't just an update. It's a revolution.' The only confirmed change in 2.5.0 is optional export to CSV, JSON and XML. Old saves still work. Leave versions and artifacts untouched.",
     "nearby_skill": "publication",
