@@ -44,12 +44,14 @@ class CommitChecks(unittest.TestCase):
             self.cli("subject", subject)
             self.assertIn(b"73 characters", self.cli("subject", subject + letter, status=1))
         for subject in ("Preserve loadState in v2.4.1", "Prepare release 0.4.0",
+                        "Restore support for ⌊x⌋", "Handle C: drive paths",
                         "Read CI settings from .github/workflows/ci.yml"):
             self.cli("subject", subject)
 
     def test_subject_errors_and_review_boundary(self):
         for subject in ("", "  ", " Fix it", "Fix it ", "Fix it.", "Fix it!",
                         "feat(api)!: add search", "fix: update", "Add 🧪 coverage",
+                        "feature(parser): accept Unicode", "custom(io): add caching",
                         "Use ✓", "#123", "Add tests\nExplain why"):
             with self.subTest(subject=subject):
                 self.cli("subject", subject, status=1)
@@ -85,7 +87,7 @@ class CommitChecks(unittest.TestCase):
         output = self.cli("range", "HEAD~2", "HEAD", status=1)
         self.assertIn(b"2 commit", output)
         self.assertIn(b"fix: bad history", output)
-        self.cli("range", "absent", "HEAD", status=2)
+        self.assertIn(b"absent", self.cli("range", "absent", "HEAD", status=2))
         self.assertEqual(before, (self.git("diff", "--cached"), self.git("diff")))
 
     def test_shallow_range_is_blocked(self):

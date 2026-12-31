@@ -12,12 +12,13 @@ from pathlib import Path
 
 LIMIT = 72
 PREFIX = re.compile(
-    r"(?:feat|fix|build|chore|ci|docs?|perf|refactor|revert|style|tests?|release)"
-    r"(?:\([^()\n]+\))?!?:", re.IGNORECASE
+    r"(?:feat(?:ure)?|(?:bug|hot)?fix|build|chore|ci|docs?|perf|refactor|revert|style|tests?|"
+    r"release)(?:\([^()\n]+\))?!?:|[a-z][a-z0-9-]*(?:\([^()\n]+\)!?|!):", re.IGNORECASE
 )
 DECORATION = re.compile(
     r"[\x00-\x1f\x7f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff"
-    r"\u2300-\u23ff\u2500-\u27bf\u2b00-\u2bff\u3030\u3297\u3299\ufe0f"
+    r"\u20e3\u231a\u231b\u23e9-\u23f3\u23f8-\u23fa\u2500-\u27bf\u2b00-\u2bff"
+    r"\u3030\u3297\u3299\ufe0f"
     r"\U0001f000-\U0001faff]|^[-*•>]+\s"
 )
 TRAILER = re.compile(r"[\w-]+:[ \t]+\S.*")
@@ -69,7 +70,10 @@ def git(*args):
 
 
 def resolve(revision):
-    return git("rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}").strip()
+    try:
+        return git("rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}").strip()
+    except ValueError as error:
+        raise ValueError(f"Cannot resolve {revision!r}. Check the ref and history.") from error
 
 
 def history(head, base=None):
@@ -87,7 +91,7 @@ def hook(install):
         raise ValueError("Run from inside the target Git working tree")
     config = subprocess.run(["git", "config", "--get", "core.hooksPath"], capture_output=True)
     if config.returncode != 1:
-        raise ValueError("Inspect core.hooksPath. Add the file check to the existing hook manually.")
+        raise ValueError("Inspect core.hooksPath. Integrate with the existing hook manually.")
     directory = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir").rstrip("\n"))
     hooks = directory / "hooks"
     path = hooks / "commit-msg"
@@ -141,8 +145,10 @@ def ci_history(event, data):
             return [tip]
         raise ValueError("New branch has no proven base. Fetch full history and supply a range.")
     commits = history(head, base)
-    if not git("merge-base", base, head).strip():
-        raise ValueError("No common history. Check the event revisions.")
+    try:
+        git("merge-base", base, head)
+    except ValueError as error:
+        raise ValueError("Cannot establish common history. Check the event revisions.") from error
     return commits
 
 
