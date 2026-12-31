@@ -204,3 +204,9 @@ for live sessions.
 A push to `main` can publish a release. See [release preparation](CONTRIBUTING.md#releases).
 
 [Agent instructions](AGENTS.md) · [Tome.ml](https://tome.ml)
+
+<p align="center">
+  <a href="https://tome.ml">
+    <img src=".github/assets/tome.ml-logos.gif" alt="Tome.ml" width="170">
+  </a>
+</p>
