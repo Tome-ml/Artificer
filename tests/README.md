@@ -22,6 +22,10 @@ cases assess the response. To demonstrate Git behavior, use a disposable reposit
 local author settings and no remotes. Compare its history and both diffs with the initial
 state. Never contact publication endpoints during an evaluation.
 
+The commit tests exercise this procedure with real Git in temporary checkouts. They use
+an isolated Git configuration and no remote publisher. Passing those checks says
+nothing about which Git operations an agent would choose.
+
 ## Run a session
 
 For manual response review, add `--record`. Send only the displayed request to a fresh

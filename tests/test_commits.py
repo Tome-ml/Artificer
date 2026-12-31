@@ -15,7 +15,8 @@ class CommitChecks(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory(prefix="commit fixture ")
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        self.env = {k: v for k, v in os.environ.items()
+                    if not k.startswith(("GIT_", "GH_", "GITHUB_"))}
         self.env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                         PYTHONIOENCODING="utf-8", GIT_TERMINAL_PROMPT="0")
 
@@ -94,6 +95,21 @@ class CommitChecks(unittest.TestCase):
         self.root /= "clone"
         self.cli("commit", "HEAD")
         self.cli("range", "HEAD", "HEAD", status=2)
+
+    def test_authorized_path_commit_leaves_the_users_index_intact(self):
+        self.init()
+        self.cli("install")
+        reader = self.root / "reader.py"
+        reader.write_bytes(b"staged by user\n")
+        self.git("add", "--", "reader.py")
+        reader.write_bytes(b"work in progress\n")
+        before = self.git("diff", "--cached"), self.git("diff")
+        (self.root / "README.md").write_bytes(b"Read the records offline.\n")
+        self.git("add", "--", "README.md")
+        self.git("commit", "--only", "-qm", "Document offline reading", "--", "README.md")
+        self.assertEqual(self.git("diff", "--name-only", "HEAD~1", "HEAD"), b"README.md\n")
+        self.assertEqual(before, (self.git("diff", "--cached"), self.git("diff")))
+        self.cli("range", "HEAD~1", "HEAD")
 
     def test_hook_from_a_shared_path_with_spaces(self):
         self.init()
