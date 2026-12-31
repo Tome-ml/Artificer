@@ -8,10 +8,14 @@ import sys
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
+from version import precedence
+
 
 def artifacts(root, expected):
     manifest = json.loads((root / "plugin.json").read_bytes())
     version = manifest["version"]
+    if not precedence(version)[3] or "+" in version:
+        raise ValueError("Expected a final major.minor.patch release")
     archive = root / "dist" / f"artificer-{version}.zip"
     checksum = archive.with_suffix(".zip.sha256")
     if set(archive.parent.iterdir()) != {archive, checksum}:
@@ -57,7 +61,8 @@ def publish(tag, archive, checksum, sha):
 
 
 if __name__ == "__main__":
-    if os.getenv("GITHUB_EVENT_NAME") != "push" or os.getenv("GITHUB_REF") != "refs/heads/main":
+    if (os.getenv("GITHUB_ACTIONS") != "true" or os.getenv("GITHUB_EVENT_NAME") != "push"
+            or os.getenv("GITHUB_REF") != "refs/heads/main"):
         sys.exit("Publication requires a push to main")
     try:
         files = artifacts(Path.cwd(), os.environ["VERIFIED_SHA256"])

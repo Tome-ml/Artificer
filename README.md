@@ -219,7 +219,25 @@ Validation reports a digest of the package inputs. The checksum beside
 
 ## Releases
 
-Set the version in [plugin.json](plugin.json). The [CI workflow](.github/workflows/ci.yml)
+Only [plugin.json](plugin.json) sets Artificer's version. Compare all changes on this
+release line with the last confirmed publication. Check GitHub drafts and tags separately.
+Use the [release skill](skills/release/SKILL.md) to judge consumer impact. For example,
+with 0.3.0 published, an installation fix and a new supported skill capability together
+warrant 0.4.0. Repeating the calculation gives the same target.
+
+\`\`\`powershell
+python scripts/version.py --published 0.3.0 fix skill-feature
+\`\`\`
+
+Use `--check` to require the target, or `--sync` to update only this checkout's manifest
+after checking for conflicts. The tool checks local tags. It cannot confirm publication
+or assess compatibility from Git history. Use the final release as the baseline even
+when a patch is already prepared. Review prerelease promotion separately. For another
+product, `--manifest` reads an explicit version from `package.json` or a literal CMake
+project declaration. Reading `pyproject.toml` or `Cargo.toml` requires Python 3.11+.
+Follow inherited or computed versions back to their owner.
+
+The [CI workflow](.github/workflows/ci.yml)
 runs deterministic checks on Windows and Linux for pull requests and pushes to `main`.
 With a full checkout, `python -I scripts/commits.py ci` reads the GitHub event file.
 It checks the PR head excluding base history, or the push tip excluding the previous

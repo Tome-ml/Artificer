@@ -10,6 +10,8 @@ from urllib.parse import unquote, urlsplit
 from markdown_it import MarkdownIt
 from PIL import Image
 
+from version import NUMBER, metadata
+
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 NAME = r"[a-z0-9]+(?:-[a-z0-9]+)*"
@@ -20,16 +22,8 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def unique_object(pairs):
-    result = {}
-    for key, value in pairs:
-        require(key not in result, f"Duplicate JSON key: {key}")
-        result[key] = value
-    return result
-
-
 def read_json(path):
-    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=metadata)
 
 
 def text(value, maximum, label):
@@ -198,7 +192,7 @@ def validate(root):
     text(manifest.get("name"), 64, "plugin name")
     require(re.fullmatch(NAME, manifest["name"]),
             "plugin.json: name must use lowercase a-z or digits with single hyphens between words")
-    require(re.fullmatch(r"\d+\.\d+\.\d+", manifest.get("version", "")),
+    require(re.fullmatch(rf"{NUMBER}\.{NUMBER}\.{NUMBER}", manifest.get("version", "")),
             "plugin.json: use a major.minor.patch release version")
     text(manifest.get("description"), 4000, "plugin description")
     author = manifest.get("author")

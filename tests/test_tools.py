@@ -21,6 +21,7 @@ sys.path.insert(0, str(SOURCE / "scripts"))
 import evaluate
 import fixtures
 import release
+import version
 from package import package_bytes
 from validate import check_links, read_json, read_scenarios, skill_metadata, validate
 
@@ -700,7 +701,86 @@ class EvaluationChecks(unittest.TestCase):
                     read_scenarios(root)
 
 
+class VersionChecks(unittest.TestCase):
+    def test_aggregate_consumer_impact(self):
+        examples = [
+            ("1.3.4", ["internal", "editorial"], "no release", "1.3.4"),
+            ("0.3.9", ["fix", "skill-fix", "packaged-fix"], "patch", "0.3.10"),
+            ("0.9.7", ["fix", "skill-feature"], "minor", "0.10.0"),
+            ("0.10.12", ["breaking"], "minor", "0.11.0"),
+            ("1.2.3", ["feature"], "minor", "1.3.0"),
+            ("1.2.3", ["feature", "breaking", "fix"], "major", "2.0.0"),
+        ]
+        for published, impacts, change, target in examples:
+            self.assertEqual(version.recommend(published, impacts), (change, target))
+
+    def test_semver_order_and_invalid_fields(self):
+        order = ["0.9.11", "0.10.0-alpha", "0.10.0-alpha.2", "0.10.0-alpha.11",
+                 "0.10.0-alpha.beta", "0.10.0-rc.1", "0.10.0", "0.10.1+build.1"]
+        self.assertEqual(sorted(reversed(order), key=version.precedence), order)
+        self.assertEqual(version.precedence("2.0.0+001"), version.precedence("2.0.0"))
+        for invalid in ("0.1", "01.2.3", "1.2.3-01", "1.2.3+a..b", "v1.0.0", "1.0.٠"):
+            with self.assertRaises(ValueError):
+                version.precedence(invalid)
+        with self.assertRaisesRegex(ValueError, "promotion"):
+            version.recommend("1.0.0-rc.1", ["fix"])
+
+    def test_reassessment_and_sync_preserve_independent_versions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "plugin.json"
+            initial = (b'{\r\n  "name": "artificer",\r\n  "version": "0.4.2",\r\n'
+                       b'  "dependency": "0.4.2", "history": ["0.4.2"]\r\n}\r\n')
+            path.write_bytes(initial)
+            with patch.object(version, "MANIFEST", path), redirect_stdout(io.StringIO()):
+                version.assess(path, "0.4.2", ["fix"], sync=True)
+                expected = initial.replace(b"0.4.2", b"0.4.3", 1)
+                self.assertEqual(path.read_bytes(), expected)
+                with patch.object(Path, "write_bytes", side_effect=AssertionError):
+                    version.assess(path, "0.4.2", ["fix"], sync=True)
+                with self.assertRaisesRegex(ValueError, "Expected 0.5.0"):
+                    version.assess(path, "0.4.2", ["fix", "feature"], check=True)
+                version.assess(path, "0.4.2", ["fix", "feature"], sync=True)
+                with self.assertRaisesRegex(ValueError, "Reconcile"):
+                    version.assess(path, "0.4.2", ["fix"], sync=True)
+                (path.parent / ".git").mkdir()
+                with patch("version.subprocess.check_output", return_value=b"v0.5.0\n"):
+                    with self.assertRaisesRegex(ValueError, "tag"):
+                        version.assess(path, "0.4.2", ["feature"], sync=True)
+                self.assertEqual(path.read_bytes(), initial.replace(b"0.4.2", b"0.5.0", 1))
+
+    def test_manifest_scope_and_indirection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "package.json"
+            path.write_bytes(b'{"dependencies":{"version":"1.0.2"}}')
+            with self.assertRaises(ValueError):
+                version.read_version(path)
+            path.write_bytes(b'{"version":"2.1.0","dependencies":{"other":"1.0.2"}}')
+            self.assertEqual(version.read_version(path), "2.1.0")
+            with self.assertRaises(ValueError):
+                version.synchronize(path, "2.1.0", "2.1.1")
+            cmake = path.with_name("CMakeLists.txt")
+            cmake.write_bytes(b"cmake_minimum_required(VERSION 3.24)\nproject(App VERSION 1.2.0)")
+            self.assertEqual(version.read_version(cmake), "1.2.0")
+            if sys.version_info >= (3, 11):
+                cargo = path.with_name("Cargo.toml")
+                cargo.write_bytes(b"[package]\nversion.workspace = true\n")
+                with self.assertRaisesRegex(ValueError, "inherited"):
+                    version.read_version(cargo)
+                pyproject = path.with_name("pyproject.toml")
+                pyproject.write_bytes(b'[project]\nversion="2.0.1"\n[tool.lib]\nversion="3.4.5"')
+                self.assertEqual(version.read_version(pyproject), "2.0.1")
+
+
 class ReleaseChecks(unittest.TestCase):
+    def test_local_and_pull_request_runs_cannot_publish(self):
+        for context in ({}, {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "pull_request",
+                             "GITHUB_REF": "refs/heads/main"}):
+            result = subprocess.run([sys.executable, SOURCE / "scripts/release.py"],
+                                    env={**os.environ, "GITHUB_ACTIONS": "", **context},
+                                    capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"requires a push", result.stderr)
+
     def test_only_validated_artifacts_from_the_same_version(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
