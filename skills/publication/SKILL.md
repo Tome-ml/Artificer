@@ -14,15 +14,21 @@ its interpretation. Reuse the author's technical terms and define unfamiliar one
 
 ## Maintain the right document
 
-Follow the affected user path. Check claims against supported behavior. Flag product defects
-instead of silently changing a promise. Correct stale passages alongside the change. For a
-full review, include shipped examples and agent guidance. Keep each procedure with its owner.
-Extend the existing guide unless a separate audience cannot use it.
+Find the existing owner of the reader's task before writing. Check the supported path
+against the text. Flag product defects instead of silently changing a promise. For a full
+review, include shipped examples and agent guidance. An empty diff is a valid outcome.
 
-Open the README with the product's purpose. Keep navigation short and preserve branding.
-Check version links and the workflow and branch behind CI badges. Show a public example
-with prerequisites, expected output and recovery from a likely error. Test each relevant
-shell on its platform. Link development setup from the contributor guide.
+What would a reader still be unable to do? Correct the affected passage in place. A
+sentence may suffice where a subsection would repeat setup. Reuse a relevant example
+or link to the authoritative reference. Retire obsolete advice. Consider what readers
+gain for the extra upkeep across guides. Extend the owner's guide unless it cannot serve
+the audience. Preserve safeguards regardless of length.
+
+For a new README, lead with the product's purpose. Preserve branding and keep navigation
+short. Link to development setup in the contributor guide. Check version links and the
+workflow and branch behind CI badges. When an example helps, use the public interface.
+Give prerequisites, expected output and recovery from a likely error. Test each relevant
+shell on its platform.
 
 Describe API units and side effects, especially on failure. Give a remedy where possible.
 "The log has no timestamps. Enable event timing and record another run to measure delays."
@@ -49,15 +55,17 @@ Code and model weights may have different licenses from the data.
 
 ## Editing
 
-For a style edit, preserve the writer's voice and level of certainty. Keep natural passages
-intact. Fix the smallest passage causing confusion. Respect a request for a full rewrite.
+Preserve the writer's voice and level of certainty. Fix only the passage causing trouble.
+Leave sound introductions and working examples intact. Avoid renaming headings or reshaping
+sections to suit a preference. Honor explicit requests for a full rewrite.
 Never invent an experience or opinion to supply personality.
 
 Cut unsupported praise and empty transitions. Combine mechanical fragments where the
 relationship matters. Remove headings and conclusions that only repeat the point. Replace
 artificial contrasts with the actual distinction. Avoid forced synonyms. Read across
 sentences for rhetorical triads. Keep necessary enumerations and purposeful repetition.
-Judge checker notices in context. Stop once the problem is resolved.
+Judge notices in context. Avoid word bans and sentence templates. Repeating a cleanup
+on satisfactory material should leave every file unchanged.
 
 Compare the edit with the original for dates, deadlines, figures, exceptions, citations and
 qualifications. Preserve who did what and when. An attempt may fail. A correlation does not

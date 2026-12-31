@@ -406,6 +406,7 @@ def main():
         if args.codex is not None and not args.codex.strip():
             parser.error("Specify a Codex model")
         if args.repeat and not (args.writable and args.codex and len(selected) == 1
+                                and selected[0]["scenario"] != "publication.operator-rewrite"
                                 and selected[0]["skill"] in {"publication", "comments",
                                                               "simplification"}):
             parser.error("--repeat requires one writable cleanup case and --codex")

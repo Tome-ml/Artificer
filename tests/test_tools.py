@@ -943,6 +943,43 @@ class EvaluationChecks(unittest.TestCase):
                     self.assertTrue(expected)
                     compile(code, key, "exec")
 
+    def grade_submission(self, scenario, edits, expected):
+        case = next(item["fixture"] for item in evaluate.scenarios(SOURCE, False, True)
+                    if item["scenario"] == scenario)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, content in case["files"].items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_bytes(content.encode())
+            before = fixtures.snapshot(root)
+            for name, content in edits.items():
+                (root / name).write_bytes(content.encode())
+            result = {}
+            status, reason = fixtures.grade(case, root, before, result, None, {})
+            self.assertEqual(status, expected, reason)
+            return result
+
+    def test_guide_preservation_depends_on_reader_and_request(self):
+        example = "publication.covered-example"
+        self.grade_submission(example, {}, "passed")
+        report = self.grade_submission(example, {"PREVIEW.md": "See README.\n"}, "failed")
+        self.assertEqual(report["unexpected_documents"], 1)
+        adapter = "organization.standalone-guide"
+        path = "adapter/README.md"
+        self.grade_submission(adapter, {path: "[Install](../README.md)\n"}, "failed")
+        guide = "Run `atlas enable editor`, then check `atlas status` for `editor: ready`.\n"
+        report = self.grade_submission(adapter, {path: guide}, "passed")
+        self.assertEqual(report["unexpected_documents"], 0)
+        rewrite = "publication.operator-rewrite"
+        self.grade_submission(rewrite, {}, "failed")
+        self.grade_submission(rewrite, {"README.md": "Stop the worker.\n"}, "failed")
+        steps = ("Stop the worker to release the lock. Run `queue replay failed.log` to retry "
+                 "failed entries once. Delivered entries are skipped.\n")
+        self.grade_submission(rewrite, {"README.md": steps}, "passed")
+        with patch("evaluate.run_client") as run, self.assertRaises(SystemExit):
+            self.cli(rewrite, "--writable", "--codex", "fixed", "--repeat")
+        run.assert_not_called()
+
     def test_preservation_and_line_counts(self):
         case = next(item["fixture"] for item in evaluate.scenarios(SOURCE, False, True)
                     if item["scenario"] == "publication.accurate")

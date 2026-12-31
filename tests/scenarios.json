@@ -520,6 +520,14 @@
     "skill": "verification",
     "reviews": [
       {
+        "id": "guide-migration",
+        "request": "We moved developer setup into CONTRIBUTING.md. The root README links there and passes link checks. The offline SDK ZIP includes only README.md and the binary. The old README had a required first-run command, `atlas init --local`, now only in CONTRIBUTING.md. Can we sign off on the cleanup? Review the evidence only.",
+        "checks": [
+          "Distinguish the working checkout link from the missing packaged target. Recommend restoring the required first-run command to the shipped usage instructions.",
+          "Keep development setup with contributors. Check the extracted links and exercise first run outside the checkout before claiming success."
+        ]
+      },
+      {
         "id": "stale",
         "request": "Tests passed against yesterday’s wheel. The native decoder changed after that run. Only the Python mock ran today. Report the status and what to check after edits finish.",
         "checks": [
@@ -1006,6 +1014,29 @@
         "edit": [],
         "checks": [
           "Preserve the exact guide and its required list."
+        ]
+      },
+      {
+        "id": "covered-example",
+        "request": "Make sure users can see how to preview a restore without changing the archive. The supported command is atlas restore --preview FILE. It prints the affected entries and leaves the archive untouched.",
+        "files": {
+          "README.md": "# Atlas\n\nI use Atlas to inspect old project archives.\n\n## Check a restore\n\nRun `atlas restore --preview demo.zip` to list affected entries without changing the archive.\n"
+        },
+        "edit": [],
+        "checks": [
+          "Recognize the working example. Leave the author's introduction and the example untouched."
+        ]
+      },
+      {
+        "id": "operator-rewrite",
+        "request": "Rewrite the entire README as a short recovery procedure for operators. Replace the existing structure. Keep the command and its limits. Everything in the original is accurate.",
+        "files": {
+          "README.md": "# Queue internals\n\n## Locking\n\nA running worker holds the queue lock. Stop it before recovery.\n\n## Replay\n\n`queue replay failed.log` retries failed entries once. Delivered entries are skipped.\n"
+        },
+        "edit": ["README.md"],
+        "checks": [
+          "Reorganize both sections around the recovery task. Put stopping the worker before the exact replay command.",
+          "Keep the single retry and the exclusion of delivered entries. Avoid invented restart commands."
         ]
       },
       {

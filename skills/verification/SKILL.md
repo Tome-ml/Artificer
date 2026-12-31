@@ -41,8 +41,11 @@ and scope. A rebuilt backend invalidates results from the previous binary.
   successful build leaves live operation unverified.
 - For distribution changes inspect a clean build and exercise an installed consumer outside
   the checkout. Compare identical builds for reproducibility. Try upgrades and documented
-  commands. Check defaults and links. Review claims in context, including rhetorical triads
-  across sentences. Keep necessary lists.
+  commands. Check defaults and links.
+- For changed instructions follow the reader's path to the authoritative procedure.
+  Check links from each distribution and try affected examples. Compare with the original
+  for lost commands or qualifications and unrelated edits. Review rhetorical triads across
+  sentences in context. Keep necessary lists. A second cleanup should produce no diff.
 - Repeat performance comparisons on equivalent workloads. Report variation and costs.
   Grade agent outputs independently. Count selection only from observed invocations or reads.
 - Check every introduced commit from the starting revision against its subject and scope.
