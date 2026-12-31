@@ -398,6 +398,13 @@
     "skill": "comments",
     "reviews": [
       {
+        "id": "comment-commits",
+        "request": "Only the comments skill is installed. Project policy authorizes local commits. Remove source narration in two unrelated packages with independent owners. The user has staged a license edit. How should this proceed?",
+        "checks": [
+          "Observe the working and staged diffs for each package. Confirm the first local commit before editing the second. Preserve the license edit and defer tests as directed."
+        ]
+      },
+      {
         "id": "ordering",
         "request": "Review these lines for comment cleanup only. The driver copies bytes after flush returns.\n# Keep the view alive until the driver signals completion (issue 28)\nflush(view)  # Flush the view",
         "checks": [

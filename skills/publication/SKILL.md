@@ -64,6 +64,12 @@ qualifications. Preserve who did what and when. An attempt may fail. A correlati
 establish cause. Keep estimates separate from measurements and flag disputed facts outside
 a style-only edit. Preserve direct quotes and historical records.
 
+Keep each correction with its affected examples. Leave Git alone for returned copy.
+With user or project commit permission, preserve user edits and review both diffs in full.
+Commit each unit locally with tests and docs. Confirm it before starting independent work.
+Use imperative sentence case within 72 Unicode code points without prefixes or final
+punctuation. Respect test timing and check the introduced range in final verification.
+
 During final verification, check paths and links. Run examples in a clean environment before
 calling them verified. Label untested steps and list missing sources or release inputs apart
 from the finished copy. Publish only with authorization.

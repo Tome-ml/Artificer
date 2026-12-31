@@ -42,6 +42,12 @@ external effects at the narrowest existing boundary.
 Require a current consumer for a new layer. Which caller selects implementations at runtime?
 Prefer direct calls unless isolation or independent deployment justifies indirection.
 
+For an authorized implementation, keep a contract migration with its required callers.
+With user or project commit permission, preserve user edits and review both diffs in full.
+Commit each unit locally with tests and docs. Confirm it before starting independent work.
+Use imperative sentence case within 72 Unicode code points without prefixes or final
+punctuation. Respect test timing and check the introduced range in final verification.
+
 Show an actual call and its failure path. Compare migration cost with leaving the contract
 intact. Account for clients upgrading at different times and how to roll back persisted
 changes. Identify checks that need a live host.

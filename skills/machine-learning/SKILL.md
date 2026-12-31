@@ -60,6 +60,12 @@ Examine costly errors by group. For probability estimates, compare predictions w
 frequencies. Interpret the effect size and uncertainty against a practical threshold. Better
 predictions alone say little about the user's experience.
 
+Keep each model change with the evaluation needed to interpret it.
+With user or project commit permission, preserve user edits and review both diffs in full.
+Commit each unit locally with tests and docs. Confirm it before starting independent work.
+Use imperative sentence case within 72 Unicode code points without prefixes or final
+punctuation. Respect test timing and check the introduced range in final verification.
+
 During final verification, compare exported predictions with the original on fixed inputs
 and measure end-to-end cost. Set an inference deadline. Fall back to a known rule on timeout
 or invalid output. Retain the simpler method when the gain cannot justify its cost. Identify

@@ -44,6 +44,12 @@ files alone. These items must stay in their original positions.
 Keep attribution. Review prose notices in context. Repeating cleanup against the same
 source should leave no diff.
 
+Keep the explanation with the behavior it protects when both are changing.
+With user or project commit permission, preserve user edits and review both diffs in full.
+Commit each unit locally with tests and docs. Confirm it before starting independent work.
+Use imperative sentence case within 72 Unicode code points without prefixes or final
+punctuation. Respect test timing and check the introduced range in final verification.
+
 Leave executable code intact for a comment-only request. When code changes are in scope,
 a clearer local name may make an explanation unnecessary. Review the diff for lost meaning
 and verify affected tools and documentation output during final verification.

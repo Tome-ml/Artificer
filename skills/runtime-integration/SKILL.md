@@ -50,6 +50,12 @@ before retrying an action that must happen only once.
 Define how the host continues under overload or after a disconnect. Specify a fallback for
 invalid output and report incompatible versions explicitly.
 
+Keep interface changes with their bindings and installation updates.
+With user or project commit permission, preserve user edits and review both diffs in full.
+Commit each unit locally with tests and docs. Confirm it before starting independent work.
+Use imperative sentence case within 72 Unicode code points without prefixes or final
+punctuation. Respect test timing and check the introduced range in final verification.
+
 ## Final verification
 
 Install the packaged component in a clean host environment. For a sample observation, confirm

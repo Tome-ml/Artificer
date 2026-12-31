@@ -47,6 +47,12 @@ Combine fragments that implement one rule and change together. Duplication can b
 when sharing would add branches or couple unrelated decisions. Preserve independent reference
 implementations and experimental controls even when their outputs match.
 
+One removable dependency can be independent of a control-flow cleanup.
+With user or project commit permission, preserve user edits and review both diffs in full.
+Commit each unit locally with tests and docs. Confirm it before starting independent work.
+Use imperative sentence case within 72 Unicode code points without prefixes or final
+punctuation. Respect test timing and check the introduced range in final verification.
+
 Review whether the new path is easier to follow, regardless of line count. Remove leftovers
 and keep existing assertions. During final verification, compare representative outputs and
 failures with the original. Explain any uncertain cases left in place. Claim a performance

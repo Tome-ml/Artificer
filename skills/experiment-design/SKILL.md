@@ -48,6 +48,12 @@ can detect. If unknown, pilot first. A fixed budget may support only a feasibili
 Use the simplest design that separates competing causes. Specify when to stop, including
 how interim looks affect inference. Never extend sampling just to obtain a favorable result.
 
+If maintaining a protocol, keep each amendment with affected checks.
+With user or project commit permission, preserve user edits and review both diffs in full.
+Commit each unit locally with tests and docs. Confirm it before starting independent work.
+Use imperative sentence case within 72 Unicode code points without prefixes or final
+punctuation. Respect test timing and check the introduced range in final verification.
+
 Define retries and handling of missing data and timeouts. Account for pairing and clustering.
 Record versions, assignments, seeds, input provenance, steps and observation fields. Freeze
 confirmatory choices before inspecting results. Retain null and adverse findings. Date

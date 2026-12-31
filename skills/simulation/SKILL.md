@@ -37,6 +37,12 @@ Define what survives reset. A snapshot must capture everything needed to resume,
 the clock, pending events and random streams. Version snapshots and event records. Validate
 a restore before replacing live state.
 
+Keep a state change with its format migration and replay cases.
+With user or project commit permission, preserve user edits and review both diffs in full.
+Commit each unit locally with tests and docs. Confirm it before starting independent work.
+Use imperative sentence case within 72 Unicode code points without prefixes or final
+punctuation. Respect test timing and check the introduced range in final verification.
+
 During final verification, run the same trace twice with an unrelated trial in between.
 Reset before every trial. As a separate check, change one input that should affect the
 result. Distinguish completion, timeout, crash and missing records.

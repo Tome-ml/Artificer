@@ -50,6 +50,12 @@ check that would resolve uncertainty. Separate risks from observed failures. Omi
 preferences unless asked. A clean verdict is valid. Explain its coverage and limitations.
 Distinguish missing evidence from contradictory results.
 
+A review grants no edit permission. For requested repairs, separate independent causes.
+With user or project commit permission, preserve user edits and review both diffs in full.
+Commit each unit locally with tests and docs. Confirm it before starting independent work.
+Use imperative sentence case within 72 Unicode code points without prefixes or final
+punctuation. Respect test timing and check the introduced range in final verification.
+
 If repairs are requested, fix the cause and defer executable checks to final verification
 unless instructed otherwise. Preserve the original findings and show which ones the new
 evidence resolves.

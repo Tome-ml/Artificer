@@ -47,6 +47,12 @@ use in packaging rules and external entry points. Flag uncertain ownership for r
 
 ## Follow the changed paths
 
+Keep each move with the references and packaging changes it requires.
+With user or project commit permission, preserve user edits and review both diffs in full.
+Commit each unit locally with tests and docs. Confirm it before starting independent work.
+Use imperative sentence case within 72 Unicode code points without prefixes or final
+punctuation. Respect test timing and check the introduced range in final verification.
+
 Trace each move through imports, includes, build scripts, package and test discovery, CI
 workflows, documentation links and asset references. Check the spelling and case of runtime
 paths against the installation destinations. During final verification, exercise discovery

@@ -48,6 +48,12 @@ Report raw values and absolute changes in consistent units. A rise from 8/10 to 
 10 percentage points, a 12.5% increase relative to the baseline rate. Relative change is
 undefined at a zero baseline. Check a calculation against the original observations.
 
+Keep benchmark fixes independent of candidate changes so the baseline remains usable.
+With user or project commit permission, preserve user edits and review both diffs in full.
+Commit each unit locally with tests and docs. Confirm it before starting independent work.
+Use imperative sentence case within 72 Unicode code points without prefixes or final
+punctuation. Respect test timing and check the introduced range in final verification.
+
 Weigh the measured difference against the practical cost of changing systems. Retain
 regressions and negative results. An inconclusive result leaves equivalence open. A favorable
 run or shorter source code cannot establish a gain. Include the inputs needed to reproduce

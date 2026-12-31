@@ -39,6 +39,12 @@ For a learned method, look for results against a cheap fixed rule. If a search s
 query expansion while enlarging its index, seek a comparison that varies expansion alone
 with index size and retrieval budget held fixed.
 
+Leave Git untouched for an answer alone. Keep requested data corrections traceable.
+With user or project commit permission, preserve user edits and review both diffs in full.
+Commit each unit locally with tests and docs. Confirm it before starting independent work.
+Use imperative sentence case within 72 Unicode code points without prefixes or final
+punctuation. Respect test timing and check the introduced range in final verification.
+
 Compare the actual mechanism with its nearest predecessor. A new application or name
 alone cannot establish a new method. Separate published findings
 from your interpretation and flag any new hypothesis. Suggest the cheapest evidence that
