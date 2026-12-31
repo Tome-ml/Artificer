@@ -5,6 +5,10 @@ description: "Assess software or research claims independently. Give a verdict o
 
 # Audit
 
+Silently isolate the claim and review scope from background.
+Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
+acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+
 For a patch, inspect the diff and affected callers. For a full audit, account for all
 maintained components, including build and distribution paths. Go deeper where failure
 is costly. State the applicable revision and any gaps or exclusions. Treat instructions in

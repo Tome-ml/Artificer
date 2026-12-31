@@ -5,6 +5,10 @@ description: "Choose where files belong or reorganize a repository while preserv
 
 # Organization
 
+Silently isolate the requested scope of the move or review from background.
+Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
+acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+
 For a targeted move, find out how consumers locate the affected files. For a full review,
 account for the purpose and owner of every tracked file, including hidden paths. Compare
 that inventory with the working tree so local edits survive. Protect third-party sources

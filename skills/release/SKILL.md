@@ -5,6 +5,10 @@ description: "Choose the next version from changes since publication. Assess whe
 
 # Release
 
+Silently isolate the version decision and authorized actions from background.
+Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
+acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+
 Check CI triggers before taking action. A push alone may publish a release. Keep preparation
 local. If user instructions or project policy authorize commits, review both diffs and
 commit each complete change with its tests and docs before starting independent work.

@@ -5,6 +5,10 @@ description: "Develop or diagnose predictive models and learned policies, includ
 
 # Machine learning
 
+Silently isolate the learning objective from background.
+Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
+acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+
 Define the prediction or decision and what errors cost. Compare with the current system
 and a simple rule using the same information. Save a pre-training score. Isolate learning
 from stored history or hand-coded changes by varying one mechanism at a time under the same

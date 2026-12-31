@@ -110,6 +110,16 @@ from the session's invocation or file-read evidence. Request a skill explicitly 
 If a skill is missing, check its folder name and `SKILL.md`. Remove duplicates and restart.
 See the [Codex skills guide](https://developers.openai.com/codex/skills) for discovery settings.
 
+When active, a skill helps the agent focus on the requested outcome without printing a
+rewritten prompt or calling another model. It cannot recover tokens already sent or
+intercept every request. For a project default, add this to an existing `AGENTS.md`.
+
+```text
+Honor named skills. Add only those needed for remaining decisions and share evidence
+without recursive handoffs. Silently combine equivalent instructions. Preserve the full
+request when uncertain, including corrections, literals, output and all constraints.
+```
+
 ### Standing local permission
 
 To authorize local commits across tasks, adapt this rule in the project's `AGENTS.md`.

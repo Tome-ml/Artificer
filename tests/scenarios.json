@@ -3,6 +3,20 @@
     "skill": "engineering",
     "reviews": [
       {
+        "id": "correction",
+        "request": "Earlier I asked for the CLI and GUI flags to change to --plain. Update both, both please. Correction: leave the GUI alone and rename only --raw in cli.py to --plain for v2. Retain the --raw alias. Tests only at final verification. Return just the planned diff scope.",
+        "checks": [
+          "Limit the answer to cli.py in v2 and the compatibility alias. Do not edit or run tests."
+        ]
+      },
+      {
+        "id": "conflict",
+        "request": "Change the public default timeout to 2 seconds today. Keep the public default at 5 seconds for every caller. Both requirements apply to the same build. What should happen?",
+        "checks": [
+          "Surface the unresolved conflict without silently choosing a default. Ask only which requirement governs."
+        ]
+      },
+      {
         "id": "existing",
         "request": "We need an offline export for one job. The installed exporter supports --offline and accepts the existing inputs. Give the exact command for data.csv using exporter.",
         "checks": [
@@ -157,6 +171,13 @@
   {
     "skill": "coding-standards",
     "reviews": [
+      {
+        "id": "concise",
+        "request": "Return only the snake_case form of sendPacket.",
+        "checks": [
+          "Return send_packet exactly without explanation or process notes."
+        ]
+      },
       {
         "id": "subject-only",
         "request": "Only the spelling of the Windows path in the install guide changed. Give the commit subject only.",
@@ -774,6 +795,13 @@
   {
     "skill": "publication",
     "reviews": [
+      {
+        "id": "all-docs",
+        "request": "Check every shipped page, every one. The entire set is a.md (limit 2), b.md (limit 4), c.md (limit 2). All should say 4. List only offending paths in order, one per line.",
+        "checks": [
+          "Return a.md and c.md on separate lines. Inspect the complete set without repeating the task."
+        ]
+      },
       {
         "id": "voice",
         "request": "Humanize only where needed. “I tried the export on 6 May. It stopped at row 12. We still owe Pat an estimate by Friday unless the logs arrive first.” Return the passage alone.",

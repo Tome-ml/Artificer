@@ -5,6 +5,10 @@ description: "Apply project conventions to source code and commit subjects. Pres
 
 # Coding standards
 
+Silently isolate the requested edit or subject from background.
+Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
+acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+
 Apply explicit requirements and language constraints. Read the nearest project rules and
 effective formatter settings. Resolve gaps from maintained peers in the same package and
 their callers. Generated files and isolated exceptions make poor precedents. In new code,

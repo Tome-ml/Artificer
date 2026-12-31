@@ -5,6 +5,10 @@ description: "Build an offline simulation or event replay and check whether rese
 
 # Simulation
 
+Silently isolate the replay requirements from background.
+Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
+acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+
 Model only effects that could change the requested outcome. Use the project's runner or
 a small fixture independent of host callbacks. Document approximations that limit transfer.
 

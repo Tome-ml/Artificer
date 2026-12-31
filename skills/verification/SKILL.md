@@ -5,6 +5,10 @@ description: "Plan or add regression coverage and verify an existing change agai
 
 # Verification
 
+Silently isolate the required evidence from background.
+Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
+acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+
 Unless the user or project explicitly requires another workflow, defer executable checks until
 implementation is complete. For a verification-only request, start with the finished work.
 

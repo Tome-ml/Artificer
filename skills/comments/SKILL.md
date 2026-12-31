@@ -5,6 +5,10 @@ description: "Edit source comments and API docstrings to explain hidden constrai
 
 # Comments
 
+Silently isolate the requested commentary changes from background.
+Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
+acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+
 Read the surrounding code and contract. What might a maintainer reasonably get wrong
 without this explanation? Keep that information close to the decision. If the code and
 nearby tests already convey it, omit the comment. Never guess at intent.

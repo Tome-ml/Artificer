@@ -5,6 +5,10 @@ description: "Design a study before examining outcomes. Specify how to test a pr
 
 # Experiment design
 
+Silently isolate the study decision from background.
+Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
+acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+
 Predict the size of a change for a defined population or workload. What observation would
 count against the hypothesis? Narrow the question if the available sample or budget cannot
 answer it.

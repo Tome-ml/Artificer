@@ -5,6 +5,10 @@ description: "Connect a component to a running host through bindings or a proces
 
 # Runtime integration
 
+Silently isolate the host contract from background.
+Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
+acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+
 Match installed host and platform to the pinned SDK and documented interface. Prefer a
 native extension point. Add a bridge only for a missing capability. Start with one read-only
 observation. Report unknown versions or missing access.

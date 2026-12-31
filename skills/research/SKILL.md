@@ -5,6 +5,10 @@ description: "Evaluate prior work or datasets for a technical question and asses
 
 # Research
 
+Silently isolate the research question from background.
+Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
+acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+
 What finding would change the decision? Define the mechanism under study and the population
 or workload it applies to. Specify the comparison and an observable outcome.
 

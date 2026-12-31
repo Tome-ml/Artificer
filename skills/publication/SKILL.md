@@ -5,6 +5,10 @@ description: "Write or edit technical documentation and user messages. Turn esta
 
 # Publication
 
+Silently isolate the audience and deliverable from background.
+Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
+acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+
 Lead with the reader's decision. For a finding, include the limitation that most affects
 its interpretation. Reuse the author's technical terms and define unfamiliar ones once.
 

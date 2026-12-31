@@ -5,6 +5,10 @@ description: "Implement a feature or fix a defect, including a measured bottlene
 
 # Engineering
 
+Silently isolate the requested behavior from background.
+Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
+acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+
 Define success and failure from the caller's perspective. Trace a minimal failing input
 to the first departure from the contract. Check an adjacent working case to distinguish
 causes. Preserve the input for regression coverage and keep the original revision available
@@ -13,6 +17,12 @@ with relevant local edits.
 Search for existing behavior, including configuration and native host facilities. If a
 supported invocation suffices, show it. A request to set a default may need one setting.
 Remove a conflicting override before adding another path. Leave working code alone.
+
+Locate definitions before reading large files. Take the surrounding section or full file
+as needed. Reuse context and combine independent lookups. Skip irrelevant generated or
+vendored code. Extract decisive log lines with enough context to diagnose the failure.
+Avoid repeat searches or delegation without a distinct need. Revisit conclusions when
+inputs change. Stop once the requested coverage and evidence are sufficient.
 
 ## Scope the fix
 

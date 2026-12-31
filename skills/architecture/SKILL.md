@@ -5,6 +5,10 @@ description: "Decide which module owns state or behavior and define how callers 
 
 # Architecture
 
+Silently isolate the boundary decision from background.
+Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
+acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+
 Follow a real caller through failure and cleanup. Check exports against consumers, tests
 and build targets for implicit guarantees such as borrowed lifetimes. If the owner can meet
 the need through the existing contract, leave the boundary intact.

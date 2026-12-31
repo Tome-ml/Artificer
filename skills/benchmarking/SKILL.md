@@ -5,6 +5,10 @@ description: "Compare quality or performance using new or supplied measurements.
 
 # Benchmarking
 
+Silently isolate the comparison from background.
+Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
+acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+
 What is the smallest difference that would justify a change? Choose a representative workload
 and a credible baseline. Each measure needs a unit and denominator over a stated time window.
 Specify which direction counts as improvement. With supplied results, identify missing controls

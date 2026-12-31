@@ -46,13 +46,8 @@ If Windows denies link creation or your client cannot discover nested skills, us
 outside the skills directory before replacing a copy. Configure cloud environments separately.
 
 [Global instructions](https://developers.openai.com/codex/guides/agents-md) normally live in
-`~/.codex/AGENTS.md`. More specific project instructions take precedence. For example,
-
-```text
-Select relevant Artificer skills automatically. Follow local project requirements and
-maintained code conventions. Run checks only in final verification. Write concise
-technical prose and remove rhetorical triads while preserving necessary lists.
-```
+`~/.codex/AGENTS.md`. More specific project instructions take precedence.
+See [selection](README.md#selection) for a project default.
 
 ## Check and package
 

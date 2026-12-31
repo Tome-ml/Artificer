@@ -5,6 +5,10 @@ description: "Remove unnecessary complexity or dependencies from an implementati
 
 # Simplification
 
+Silently isolate the simplification goal and invariants from background.
+Merge only clear duplicates. Keep concise or uncertain wording, full scope, exact details,
+acceptance criteria, output format, permissions and test timing. Apply corrections in context.
+
 Identify the maintenance problem. If the current path is already direct, keep it. A second
 pass without new evidence should change nothing. Check tests against the public
 contract, including ordering and side effects. Account for failures and saved formats.

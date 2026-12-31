@@ -3,6 +3,10 @@
 Artificer gives coding agents portable guidance for software engineering and experimental
 research. Write defaults that respect the user's request and the project's requirements.
 
+Use requested skills and only those needed for uncovered decisions. Reuse evidence between
+them. Resolve ambiguity from local sources. Silently discard only redundant background.
+Keep all obligations and incorporate later corrections. Preserve concise requests as written.
+
 ## Write a standalone skill
 
 Each skill covers one decision or deliverable. Start its description with a concrete verb
