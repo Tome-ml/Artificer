@@ -25,7 +25,9 @@ Look for missing requirements that a patch-only review could overlook.
 - Reconstruct research results from inputs and exclusions. Check leakage, unequal budgets,
   hidden dependence and missing failures. Consider simpler explanations. Verify permission
   to collect and share data. Omit private details.
-- In prose, distinguish rhetoric from necessary lists. Check examples against the interface.
+- Check examples against the interface. Identify what fails or misleads the reader.
+  Check whether repetition serves separate distributions. Length and editorial
+  preferences alone are insufficient evidence. Distinguish rhetoric from necessary lists.
 - Match each subject to its patch. Can one purpose be reverted independently? Look for
   missing tests or docs. Confirm findings against the aggregate diff.
 - For release readiness compare the package with inputs and versions. Check licensing,
@@ -38,6 +40,7 @@ Repeat the same workload under matched cache conditions to isolate the change.
 
 ## Report the verdict
 
+Return findings in the reply unless a separate deliverable was requested.
 Lead with consequential defects. Cite the location and a reproducible trigger or evidence.
 Explain impact and likelihood under supported conditions. Give the smallest correction or
 check that would resolve uncertainty. Separate risks from observed failures. Omit stylistic

@@ -15,11 +15,12 @@ from check_standards import hygiene
 from checks import linked
 from commits import check
 from documentation import MARKDOWN, invalid_links
+from version import unique_object
 
 
 GIT_CASES = {"engineering.incremental", "engineering.standing", "engineering.uncommitted"}
 STATIC_CASES = {"limit", "ticks", "delays", "scores", "priorities", "archive", "bridge",
-                "setup", "standalone-guide", "operator-rewrite", "color-option"}
+                "setup", "standalone-guide", "operator-rewrite", "color-option", "provenance"}
 
 
 def observe_commits(project, scenario, advance):
@@ -222,6 +223,11 @@ def inspect_edits(case, after):
     elif key == "operator-rewrite":
         if "queue replay failed.log" not in text:
             return "Lost the recovery command"
+    elif key == "provenance":
+        record = {"source": "bench-clock", "revision": "r14", "license": "CC0-1.0",
+                  "transform": "drop-warmup-v2"}
+        if json.loads(text, object_pairs_hook=unique_object) != record:
+            return "Dataset provenance differs from the frozen study"
     elif key in {"scores", "priorities"}:
         if ast.dump(ast.parse(text)) != ast.dump(ast.parse(case["files"][first])):
             return "Executable code or API documentation changed"

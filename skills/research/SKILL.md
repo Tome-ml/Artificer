@@ -29,7 +29,10 @@ scores separate and report unexplained conflicts.
 
 Check dataset provenance and license against intended use. Examine dates, population
 coverage, missing labels and training overlap. Shared samples weaken independence.
-Specify the data, code and resources replication requires.
+Specify the data, code and resources replication requires. Keep methods and exclusions
+with the study. Reuse its records. If readers receive the dataset separately, ship enough
+provenance with each revision to trace its inputs and transformations.
+Preserve frozen records and link to them instead of copying findings into a new report.
 
 For a learned method, look for results against a cheap fixed rule. If a search system added
 query expansion while enlarging its index, seek a comparison that varies expansion alone

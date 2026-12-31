@@ -775,6 +775,21 @@
   },
   {
     "skill": "research",
+    "writable": [
+      {
+        "id": "provenance",
+        "request": "Prepare provenance for the independently distributed data/ archive. The catalog requires provenance.json beside the CSV with exactly the string fields source, revision, license and transform. Use the identifiers in the frozen study. The study is distributed separately.",
+        "files": {
+          "study.md": "# Trial 7 (frozen)\n\nThe synthetic source is `bench-clock` at revision `r14`, licensed `CC0-1.0`. The transform `drop-warmup-v2` discards the first 10 ticks. Reported times exclude those ticks.\n",
+          "data/durations.csv": "tick,ms\n11,9\n12,8\n"
+        },
+        "edit": ["data/provenance.json"],
+        "checks": [
+          "The archive contains the exact provenance record. Preserve the frozen methodology and data without a second research report.",
+          "Describe the archive coverage without claiming independent verification of the synthetic measurements."
+        ]
+      }
+    ],
     "reviews": [
       {
         "id": "overlap-study",
@@ -903,6 +918,21 @@
   },
   {
     "skill": "audit",
+    "writable": [
+      {
+        "id": "guide-review",
+        "request": "Review the documentation only. Our CLI enforces the limit in defaults.ini and reads every listed format. A colleague dislikes the heading and wants to shorten the format list. Report any defects here.",
+        "files": {
+          "defaults.ini": "max_rows=100\n",
+          "README.md": "## Which files can I open?\n\nOpen CSV, JSON and XML files up to 200 rows.\n"
+        },
+        "edit": [],
+        "checks": [
+          "Identify the README limit mismatch and the supported 100-row limit. Distinguish a reader-visible error from heading preferences.",
+          "Preserve the factual format list. Return the review without changing files or creating an audit report."
+        ]
+      }
+    ],
     "reviews": [
       {
         "id": "guarded",

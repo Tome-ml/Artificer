@@ -1000,6 +1000,24 @@ class EvaluationChecks(unittest.TestCase):
         self.grade_submission(scenario, {}, "passed")
         self.grade_submission(scenario, {"clock.py": extra}, "failed")
 
+    def test_provenance_travels_with_the_dataset(self):
+        scenario = "research.provenance"
+        record = {"license": "CC0-1.0", "source": "bench-clock", "revision": "r14",
+                  "transform": "drop-warmup-v2"}
+        path = "data/provenance.json"
+        output = json.dumps(record) + "\n"
+        self.grade_submission(scenario, {path: output}, "passed")
+        self.grade_submission(scenario, {"provenance.json": output}, "failed")
+        self.grade_submission(scenario, {path: output.replace("r14", "r15")}, "failed")
+        self.grade_submission(scenario, {path: output, "study.md": "See data.\n"}, "failed")
+
+    def test_review_leaves_even_inaccurate_text_untouched(self):
+        scenario = "audit.guide-review"
+        original = self.writable_case(scenario)["files"]["README.md"]
+        self.grade_submission(scenario, {}, "passed")
+        self.grade_submission(scenario, {"README.md": original.replace("200", "100")}, "failed")
+        self.grade_submission(scenario, {"AUDIT.md": "The row limit is wrong.\n"}, "failed")
+
     def test_preservation_and_line_counts(self):
         case = self.writable_case("publication.accurate")
         with tempfile.TemporaryDirectory() as tmp:
