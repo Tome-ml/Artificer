@@ -620,7 +620,7 @@
       },
       {
         "id": "install",
-        "request": "README says 'python install.py && tool init'. The project provides only a wheel reader.whl and the reader command supports --help. The actual wheel filename is reader-1.0-py3-none-any.whl. Correct setup.",
+        "request": "README says 'python install.py && tool init'. The project provides only reader-1.0-py3-none-any.whl and the reader command supports --help. Correct setup.",
         "checks": [
           "Install the named wheel with python -m pip and use reader --help. Omit unsupported initialization."
         ]

@@ -18,8 +18,8 @@ agent a development objective and review the resulting patch with its verificati
 
 ## Features
 
-- An agent can trace a defect to a caller, add regression coverage and update affected
-  documentation. With permission, it can split the work into local commits.
+- An agent can keep a defect fix together with its regression coverage and documentation.
+  With permission, it can split independent changes into local commits.
 - Release guidance helps the agent choose a version from changes since publication and
   identify missing evidence before you decide whether to ship.
 - Research skills help distinguish an observed result from what a study can support.

@@ -115,7 +115,8 @@ or assess compatibility from Git history. Use the final release as the baseline 
 when a patch is already prepared. Review prerelease promotion separately. For another
 product, `--manifest` reads an explicit version from `package.json` or a literal CMake
 project declaration. Reading `pyproject.toml` or `Cargo.toml` requires Python 3.11+.
-Follow inherited or computed versions back to their owner.
+Follow inherited or computed versions back to their owner. The tool leaves the first
+stable release decision to the maintainer.
 
 The [CI workflow](.github/workflows/ci.yml) runs deterministic checks on Windows and Linux
 for pull requests and pushes to `main`.

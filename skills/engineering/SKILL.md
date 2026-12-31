@@ -45,7 +45,8 @@ on I/O when they affect the caller's latency.
 
 Only stage and commit with permission. Inspect both diffs before each commit. Select explicit
 paths or hunks. If the user already staged work, isolate your changes, for example with
-`git commit --only` on wholly owned paths after reviewing exactly what it will record.
+`git commit --only` on wholly owned paths after reviewing the full working copies.
+This records every edit to the selected paths, including any unstaged changes.
 Never reset the user's index. Leave inseparable edits uncommitted and identify the conflict.
 
 Review the proposed patch independently. Could the tests pass while the caller still fails?

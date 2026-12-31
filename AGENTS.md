@@ -54,7 +54,7 @@ prose checks. Give new rules a failing example and a legitimate counterexample. 
 contextual findings advisory and external tools opt-in. Never rewrite a target project.
 
 Unless explicitly directed otherwise, defer executable checks to final verification.
-The [check and package instructions](README.md#check-and-package) cover the manifest and
+The [check and package instructions](CONTRIBUTING.md#check-and-package) cover the manifest and
 local links. Also try the examples and copy each changed skill into a clean project on its
 own. Reread generated prose in context. When reporting results, distinguish file checks and
 scenario review from observed assistant behavior. Include failures and unverified work.
@@ -62,6 +62,6 @@ scenario review from observed assistant behavior. Include failures and unverifie
 Only `plugin.json` sets the release version. Compare distributed behavior since the last
 confirmed publication. A skill edit can change the product. Separate version preparation
 from publication and check for existing drafts or tags. Compare ZIPs and checksums from
-two builds with identical inputs. Inspect the package for private data or local settings and make sure
-development files stay out. A push to `main` can publish the release. Keep preparation local
-unless publication is authorized.
+two builds with identical inputs. Inspect the package for private data or local settings.
+Keep development files out. A push to `main` can publish the release. Keep preparation
+local unless publication is authorized.

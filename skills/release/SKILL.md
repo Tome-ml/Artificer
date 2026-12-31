@@ -1,6 +1,6 @@
 ---
 name: release
-description: "Classify changes since publication, choose the next version and assess whether a distribution is ready for review."
+description: "Choose the next version from changes since publication. Assess whether a distribution is ready for review."
 ---
 
 # Release
@@ -42,8 +42,9 @@ distributed agent instructions by the behavior they change. A new skill capabili
 a minor release even if the diff is entirely Markdown. Include accompanying docs with the
 feature. Check a corrected compatibility promise against actual support.
 
-Inspect defaults, errors and state transitions even when callers compile. Check saved data,
-protocols and binary clients. Investigate a compatible alternative before proposing a break.
+Inspect defaults and error behavior even when callers compile. Trace state transitions
+through saved data. Check protocol and binary compatibility with real clients. Investigate
+a compatible alternative before proposing a break.
 Explain migration and rollback. Escalate unresolved breaks to the maintainer.
 
 Calculate once from publication. Several fixes after 0.4.2 still yield 0.4.3. Leave a
