@@ -782,7 +782,7 @@ class VersionChecks(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Expected 0.5.0"):
                     version.assess(path, "0.4.2", ["fix", "feature"], check=True)
                 version.assess(path, "0.4.2", ["fix", "feature"], sync=True)
-                with self.assertRaisesRegex(ValueError, "Reconcile"):
+                with self.assertRaisesRegex(ValueError, "Reconcile .*0.5.0.*0.4.2.*0.4.3"):
                     version.assess(path, "0.4.2", ["fix"], sync=True)
                 (path.parent / ".git").mkdir()
                 with patch("version.subprocess.check_output", return_value=b"v0.5.0\n"):

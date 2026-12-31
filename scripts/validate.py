@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from PIL import Image
 
 from documentation import check_guide, check_links, invalid_links
-from version import NUMBER, metadata
+from version import NUMBER, unique_object
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
@@ -23,7 +23,7 @@ def require(condition, message):
 
 
 def read_json(path):
-    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=metadata)
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
 
 
 def text(value, maximum, label):

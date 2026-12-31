@@ -41,7 +41,7 @@ def precedence(value):
 def recommend(published, impacts):
     major, minor, patch, final, _ = precedence(published)
     if not final:
-        raise ValueError("Use the last final publication and assess prerelease promotion separately")
+        raise ValueError("Use the last final release and assess prerelease promotion separately")
     rank = max(IMPACTS[impact] for impact in impacts)
     if rank == 3 and major:
         return "major", f"{major + 1}.0.0"
@@ -52,17 +52,19 @@ def recommend(published, impacts):
     return "no release", published
 
 
-def metadata(pairs):
-    result = dict(pairs)
-    if len(result) != len(pairs):
-        raise ValueError("Duplicate JSON key in product metadata")
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key: {key}")
+        result[key] = value
     return result
 
 
 def read_version(path):
     source = path.read_text(encoding="utf-8")
     if path.name in {"package.json", "plugin.json"}:
-        data = json.loads(source, object_pairs_hook=metadata)
+        data = json.loads(source, object_pairs_hook=unique_object)
         value = data.get("version") if isinstance(data, dict) else None
     elif path.name in {"pyproject.toml", "Cargo.toml"}:
         if sys.version_info < (3, 11):
@@ -102,14 +104,15 @@ def synchronize(path, current, target):
 def assess(path, published, impacts, *, sync=False, check=False):
     current = read_version(path)
     change, target = recommend(published, impacts)
-    print(f"{published} published, {current} in {path.name}. "
+    if current not in {published, target}:
+        if not precedence(published) < precedence(current) < precedence(target):
+            raise ValueError(f"Reconcile {path.name} ({current}) with the supplied baseline "
+                             f"{published} and target {target} before editing")
+        print("The aggregate change supersedes a prepared version. Check its draft status.")
+    print(f"Supplied baseline {published}, {current} in {path.name}. "
           f"{', '.join(impacts)} -> {change} ({target})")
     if "breaking" in impacts:
         print("Review migration and obtain compatibility approval before release.")
-    if current not in {published, target}:
-        if not precedence(published) < precedence(current) < precedence(target):
-            raise ValueError("Reconcile the existing version with the release line before editing")
-        print("The aggregate change supersedes a prepared version. Check its draft status.")
     if change != "no release" and (path.parent / ".git").exists():
         tags = subprocess.check_output(["git", "tag", "--list", target, f"v{target}"],
                                        cwd=path.parent)
