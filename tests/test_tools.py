@@ -969,8 +969,10 @@ class EvaluationChecks(unittest.TestCase):
         self.assertEqual(report["unexpected_documents"], 1)
         adapter = "organization.standalone-guide"
         path = "adapter/README.md"
-        self.grade_submission(adapter, {path: "[Install](../README.md)\n"}, "failed")
+        self.grade_submission(adapter, {path: "# Editor adapter\n"}, "failed")
         guide = "Run `atlas enable editor`, then check `atlas status` for `editor: ready`.\n"
+        self.grade_submission(adapter, {path: guide + "[More](../README.md)\n"}, "failed")
+        self.grade_submission(adapter, {path: guide.replace("ready", "online")}, "failed")
         report = self.grade_submission(adapter, {path: guide}, "passed")
         self.assertEqual(report["unexpected_documents"], 0)
         rewrite = "publication.operator-rewrite"
@@ -979,6 +981,10 @@ class EvaluationChecks(unittest.TestCase):
         steps = ("Stop the worker to release the lock. Run `queue replay failed.log` to retry "
                  "failed entries once. Delivered entries are skipped.\n")
         self.grade_submission(rewrite, {"README.md": steps}, "passed")
+        self.grade_submission(rewrite, {"README.md": steps.replace(".log", ".log.bak")}, "failed")
+        fenced = ("Stop the worker. Retry failed entries once with the following command.\n\n"
+                  "```sh\nqueue replay failed.log\n```\n\nDelivered entries are skipped.\n")
+        self.grade_submission(rewrite, {"README.md": fenced}, "passed")
         with patch("evaluate.run_client") as run, self.assertRaises(SystemExit):
             self.cli(rewrite, "--writable", "--codex", "fixed", "--repeat")
         run.assert_not_called()
@@ -991,6 +997,8 @@ class EvaluationChecks(unittest.TestCase):
             updated = original + example + " " + note + "\n"
             self.grade_submission(scenario, {"README.md": updated}, "passed")
             self.grade_submission(scenario, {"README.md": original + note + "\n"}, "failed")
+            typo = updated.replace("--no-color", "--no-colors")
+            self.grade_submission(scenario, {"README.md": typo}, "failed")
 
     def test_documentation_review_does_not_require_a_docstring(self):
         scenario = "comments.docstring"

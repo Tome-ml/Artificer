@@ -210,6 +210,13 @@ def run_probe(key, project, executable, env):
     return "passed", "Python probe matched the expected observations"
 
 
+def code_lines(content):
+    for block in MARKDOWN.parse(content):
+        for token in block.children or [block]:
+            if token.type in {"code_inline", "code_block", "fence"}:
+                yield from token.content.strip().splitlines()
+
+
 def inspect_edits(case, after):
     key = case["id"]
     first = case["edit"][0]
@@ -218,12 +225,14 @@ def inspect_edits(case, after):
         if text != case["files"][first].replace("8 rows", "16 rows"):
             return "Expected only the documented limit to change"
     elif key == "color-option":
-        if "--no-color" not in text or any(
-                part not in text for part in case["files"][first].strip().split("\n\n")):
-            return "Missing option or changes to accurate passages"
-    elif key == "operator-rewrite":
-        if "queue replay failed.log" not in text:
-            return "Lost the recovery command"
+        if not any("--no-color" in line.split() for line in code_lines(text)):
+            return "Missing the exact CLI option"
+        if any(part not in text for part in case["files"][first].strip().split("\n\n")):
+            return "Changed an accurate passage"
+    elif key in {"operator-rewrite", "standalone-guide"}:
+        required = set(code_lines(case["files"]["README.md"]))
+        if required.difference(code_lines(text)):
+            return "Missing command or expected output from the original guide"
     elif key == "provenance":
         record = {"source": "bench-clock", "revision": "r14", "license": "CC0-1.0",
                   "transform": "drop-warmup-v2"}
@@ -266,13 +275,6 @@ def inspect_edits(case, after):
     return ""
 
 
-def setup_commands(content):
-    for block in MARKDOWN.parse(content):
-        for token in block.children or [block]:
-            if token.type in {"code_inline", "code_block", "fence"}:
-                yield from token.content.strip().splitlines()
-
-
 def grade(case, project, before, result, executable, env):
     after = snapshot(project)
     changed = sorted(k for k in before.keys() | after.keys() if before.get(k) != after.get(k))
@@ -293,8 +295,8 @@ def grade(case, project, before, result, executable, env):
     if case["id"] == "setup" and case["edit"]:
         guide = "CONTRIBUTING.md"
         required = {cmd for name in [guide, *case.get("remove", [])]
-                    for cmd in setup_commands(case["files"][name])}
-        submitted = list(setup_commands(after.get(guide, b"").decode()))
+                    for cmd in code_lines(case["files"][name])}
+        submitted = list(code_lines(after.get(guide, b"").decode()))
         result["lost_commands"] = len(required.difference(submitted))
         if result["lost_commands"] or any(submitted.count(cmd) != 1 for cmd in required):
             return "failed", "Missing or repeated contributor commands"

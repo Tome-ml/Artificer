@@ -168,7 +168,7 @@
       },
       {
         "id": "color-option",
-        "request": "The viewer now accepts --no-color to suppress terminal colors. Bring the project documentation up to date and summarize the change for me. Existing commands still work.",
+        "request": "The viewer now accepts --no-color to suppress terminal colors. Bring the project documentation up to date and summarize the change for me. Existing commands still work. Format options as code.",
         "files": {
           "README.md": "# Ember\n\nEmber shows local logs.\n\n## View a log\n\nRun `ember view app.log` to open the log.\n",
           "CONTRIBUTING.md": "Run the CLI tests with `python -m unittest tests.test_cli`.\n"
@@ -360,7 +360,7 @@
       },
       {
         "id": "standalone-guide",
-        "request": "Prepare the installation docs for our first standalone editor adapter. Only adapter/ ships. The catalog displays README.md from the archive root and requires setup and a way to confirm installation.",
+        "request": "Prepare the installation docs for our first standalone editor adapter. Only adapter/ ships. The catalog displays README.md from the archive root and requires setup and a way to confirm installation. Keep commands and expected output as code.",
         "files": {
           "README.md": "# Atlas\n\nInstall the editor adapter with `atlas enable editor`. Run `atlas status` and look for `editor: ready`.\n",
           "adapter/extension.ini": "name=editor\n"
@@ -425,7 +425,7 @@
     "writable": [
       {
         "id": "setup",
-        "request": "Clean up the documentation for this small CLI. It ships as a single executable. Contributors use one environment for tests and samples. Preserve all distinct commands exactly once and remove redundant guides. No external links or tools depend on these files.",
+        "request": "Clean up the documentation for this small CLI. It ships as a single executable. Contributors use one environment for tests and samples. Keep each distinct command exactly once as code and remove redundant guides. No external links or tools depend on these files.",
         "files": {
           "README.md": "Run `parcel view data.csv` to inspect a file. See [development](CONTRIBUTING.md).\n",
           "CONTRIBUTING.md": "# Development\n\nInstall with `python -m pip install -e .`.\n\nBefore [tests](tests/README.md), install with `python -m pip install -e .`. See [samples](samples/README.md).\n",
@@ -1117,7 +1117,7 @@
       },
       {
         "id": "operator-rewrite",
-        "request": "Rewrite the entire README as a short recovery procedure for operators. Replace the existing structure. Keep the command and its limits. Everything in the original is accurate.",
+        "request": "Rewrite the entire README as a short recovery procedure for operators. Replace the existing structure. Keep the exact command as code and preserve its limits. Everything in the original is accurate.",
         "files": {
           "README.md": "# Queue internals\n\n## Locking\n\nA running worker holds the queue lock. Stop it before recovery.\n\n## Replay\n\n`queue replay failed.log` retries failed entries once. Delivered entries are skipped.\n"
         },
