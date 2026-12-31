@@ -41,7 +41,9 @@ PHRASES = [
         r"(?:world|landscape)|a game[- ]changer|seamlessly integrates|"
         r"at its core,|here['’]s the thing\b|a robust and comprehensive solution)", re.IGNORECASE)),
     ("PROSE004", "review", "Check the emphasis or redundant introduction", re.compile(
-        r"\w\s*—\s*\w|\b(?:it is important to note that|in conclusion,|to sum up,|more than just )",
+        r"\w\s*—\s*\w|\b(?:it is important to note that|in conclusion,|to sum up,|more than just "
+        r"|powerful and flexible|next-generation|cutting-edge|robust and scalable|"
+        r"designed to empower|unlock the potential|revolutionize|comprehensive solution)\b",
         re.IGNORECASE)),
 ]
 LITERAL = re.compile(

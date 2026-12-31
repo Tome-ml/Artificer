@@ -5,11 +5,11 @@ import hashlib
 import json
 import re
 from pathlib import Path, PureWindowsPath
-from urllib.parse import unquote, urlsplit
+from urllib.parse import urlsplit
 
-from markdown_it import MarkdownIt
 from PIL import Image
 
+from documentation import check_guide, check_links, invalid_links
 from version import NUMBER, metadata
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,49 +51,6 @@ def skill_metadata(path):
     require("\n".join(lines[4:]).strip(),
             f"{path}: empty skill body. Add instructions below the frontmatter.")
     return name, description
-
-
-def invalid_links(path, boundary, *, directories=False):
-    parser = MarkdownIt("commonmark", {"html": False}).enable("table")
-    # MarkdownIt normally filters out file URLs before we can reject them
-    parser.validateLink = lambda target: True
-    boundary = boundary.resolve()
-    line = 1
-    for block in parser.parse(path.read_text(encoding="utf-8")):
-        if block.map:
-            line = block.map[0] + 1
-        for token in block.children or ():
-            target = token.attrGet("href") or token.attrGet("src")
-            if not target or target.startswith("#"):
-                continue
-            parts = urlsplit(target)
-            if parts.scheme == "file" or len(parts.scheme) == 1:
-                yield line, target
-                continue
-            if parts.scheme or parts.netloc:
-                continue
-            local = unquote(parts.path) or path.name
-            if PureWindowsPath(local).anchor:
-                yield line, target
-                continue
-            current = path.parent
-            for component in Path(local).parts:
-                if not current.is_dir() or (component != ".." and
-                        component not in (entry.name for entry in current.iterdir())):
-                    break
-                current = (current / component).resolve()
-                if not current.is_relative_to(boundary):
-                    break
-            else:
-                if current.is_file() or (directories and current.is_dir()):
-                    continue
-            yield line, target
-
-
-def check_links(path, boundary):
-    for _, target in invalid_links(path, boundary):
-        raise ValueError(f"{path}: invalid local link {target!r}. Use a relative path to an "
-                         f"existing file under {boundary} with matching capitalization.")
 
 
 def package_inputs(root):
@@ -275,8 +232,10 @@ def validate(root):
     read_scenarios(root)
     docs = [root / "README.md", root / "AGENTS.md", root / "CONTRIBUTING.md",
             root / "tests/README.md", *sorted((root / "docs").rglob("*.md"))]
+    skills = {path.parent.name for path in skill_paths}
     for path in docs:
         check_links(path, root)
+        check_guide(path, root, skills, manifest["version"])
     return len(skill_paths), source_digest(root)
 
 

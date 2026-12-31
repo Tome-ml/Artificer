@@ -44,6 +44,8 @@ class ProseChecks(unittest.TestCase):
         self.assertFalse(self.issues("The result can be true or false."))
 
     def test_examples_links_and_source_positions(self):
+        self.assertEqual(self.issues("A powerful and flexible library.")[0].severity, "review")
+        self.assertFalse(self.issues("Use `next-generation` as the literal key."))
         content = (
             '“Fast, reliable, and scalable.”\n\n> Fast, reliable and scalable.\n\n'
             '~~~text\nFast, reliable and scalable.\n~~~\n\n'
@@ -136,6 +138,16 @@ class StandardsChecks(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(report["files"], 1)
         self.assertEqual({f["rule"] for f in report["findings"]}, {"STYLE002", "STYLE003"})
+
+    def test_anchor_resolution_ignores_examples(self):
+        self.write("guide/usage.md", "## Use `fetch`!\n\n## Use fetch\n\n<a id='local'></a>\n")
+        self.write("README.md", "[dir](guide/)\n[good](guide/usage.md#use-fetch-1)\n"
+                   "[named](guide/usage.md#local)\n[bad](guide/usage.md#missing)\n"
+                   "~~~markdown\n[ignored](#absent)\n~~~\n")
+        code, report = self.check()
+        self.assertEqual(code, 1)
+        issue, = report["findings"]
+        self.assertEqual(issue["excerpt"], "guide/usage.md#missing")
 
     def test_git_inventory(self):
         (self.root / ".git").mkdir()

@@ -69,8 +69,11 @@ python -m unittest discover -s tests -v
 python scripts/package.py
 ```
 
-Standards checks include prose. They inspect maintained text for whitespace and encoding
-issues, check local Markdown links and flag ambiguous paths. Git supplies tracked and
+Validation checks README skill references and the workflow badge. It compares simple
+Python command examples with literal argparse declarations. Review argument combinations
+and run the examples separately. Standards checks include prose and local Markdown links,
+including common heading anchors and HTML images. External URLs need a separate check.
+The checker also flags whitespace errors and ambiguous paths. Git supplies tracked and
 nonignored files. Outside Git, discovery skips common dependency and build folders.
 EditorConfig support covers common filename patterns and basic text settings.
 Review indentation and private Python names against the project's conventions.

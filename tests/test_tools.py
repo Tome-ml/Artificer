@@ -286,13 +286,54 @@ class PackageChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid local link .*relative path"):
             package_bytes(self.root)
 
-    def test_external_links_anchors_and_empty_links_are_valid(self):
+    def test_external_links_existing_anchors_and_empty_links_are_valid(self):
         path = self.root / "README.md"
         path.write_text(path.read_text(encoding="utf-8")
                         + "\n[web](https://example.com/missing)\n[mail](mailto:test@example.com)\n"
-                        + "[relative web](//example.com/missing)\n[anchor](#missing)\n[self]()\n",
+                        + "[relative web](//example.com/missing)\n[anchor](#features)\n[self]()\n",
                         encoding="utf-8")
         validate(self.root)
+
+    def test_documented_interfaces_and_metadata(self):
+        path = self.root / "README.md"
+        original = path.read_text(encoding="utf-8")
+        for old, new in (
+            ("#features", "#obsolete"),
+            ('src=".github/assets/artificer-logo.png"', 'src="missing.png"'),
+            ("ci.yml?branch=main", "ci.yml?branch=old"),
+            ("/actions/workflows/ci.yml", "/actions/workflows/release.yml"),
+            ("/github/v/release/Tome-ml/Artificer?", "/badge/version-99.0.0-black?"),
+            ("$engineering Fix", "$unknown Fix"),
+            (r"'.\skills\engineering'", r"'.\skills\gone'"),
+            (r"'.agents\skills'", r"'.agent\skills'"),
+            ("commits.py subject", "commits.py invalid"),
+            ("commits.py range", "missing.py range"),
+            ("commits.py commit HEAD", "commits.py commit HEAD --invented"),
+        ):
+            with self.subTest(new=new):
+                example = original + "\n[usage](#features)\n"
+                self.assertIn(old, example)
+                path.write_text(example.replace(old, new), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    validate(self.root)
+        history = "\nReleased 0.1.0 with a dependency on tool 3.5.8.\n"
+        path.write_text(original + history, encoding="utf-8")
+        validate(self.root)
+        self.assertTrue(path.read_text(encoding="utf-8").endswith(history))
+
+    def test_workflow_checks_history_before_packaging_and_limits_writes(self):
+        workflow = (self.root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        checks, publish = workflow.split("\n  publish:\n")
+        self.assertIn("branches: [main]", checks)
+        self.assertIn("fetch-depth: 0", checks)
+        self.assertIn("contents: read", checks)
+        self.assertNotIn("contents: write", checks)
+        self.assertNotIn("GH_TOKEN", checks)
+        self.assertLess(checks.index("scripts/commits.py ci"), checks.index("scripts/package.py"))
+        self.assertIn("needs: validate", publish)
+        self.assertIn("if: github.event_name == 'push' && github.ref == 'refs/heads/main'", publish)
+        self.assertIn("contents: write", publish)
+        self.assertIn("needs.validate.outputs.checksum", publish)
 
     def test_unreviewed_skill_resource_fails(self):
         (self.root / "skills/audit/.env").write_text("PRIVATE=fixture", encoding="utf-8")
