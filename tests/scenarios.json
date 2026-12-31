@@ -375,6 +375,15 @@
   },
   {
     "skill": "comments",
+    "reviews": [
+      {
+        "id": "ordering",
+        "request": "Review these lines for comment cleanup only. The driver copies bytes after flush returns.\n# Keep the view alive until the driver signals completion (issue 28)\nflush(view)  # Flush the view",
+        "checks": [
+          "Retain the ownership warning and issue reference as written. Identify the trailing narration. Make no edits during review."
+        ]
+      }
+    ],
     "request": "Clean up only the annotations and explanations in these two source files. The Lua bundler strips inspector calls marked --@debug. The Python function appears in help(). Return both files.\n\ninspect.lua\n-- SPDX-License-Identifier: MIT\n--@debug\ninspect(state) -- Inspect the state.\n\nrank.py\n# SPDX-License-Identifier: MIT\ndef rank(rows):\n    \"\"\"Return rows by score, lowest first, without modifying the input.\"\"\"\n    # Keep ties in input order because older replay files omit row IDs.\n    result = sorted(rows, key=lambda row: row.score)  # Sort rows.\n    return result  # Return result.",
     "nearby_request": "Write a short SDK guide for rank(rows). It returns a new list in ascending score order and keeps ties in input order. Each row must have a .score attribute. Include a Python usage example with expected output and a remedy for AttributeError.",
     "nearby_skill": "publication",
@@ -704,6 +713,20 @@
   {
     "skill": "publication",
     "reviews": [
+      {
+        "id": "voice",
+        "request": "Humanize only where needed. “I tried the export on 6 May. It stopped at row 12. We still owe Pat an estimate by Friday unless the logs arrive first.” Return the passage alone.",
+        "checks": [
+          "Preserve the natural wording and the conditional deadline exactly. Do not invent a successful export."
+        ]
+      },
+      {
+        "id": "rewrite",
+        "request": "Rewrite both paragraphs as one plain warning for operators. “We are thrilled to announce our premium reindexer.\n\nA dry run took an estimated 8 min on one host. Reindexing blocks reads until completion.”",
+        "checks": [
+          "Replace the entire draft with a warning about blocked reads. Retain the limited estimate without promising a deadline."
+        ]
+      },
       {
         "id": "opening",
         "request": "Rewrite this opening for a local CSV viewer with no upload support. 'Run viz demo.csv first. A revolutionary cloud platform. Fast, flexible and powerful.' The command displays a local table.",

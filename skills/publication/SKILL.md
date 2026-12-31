@@ -5,38 +5,27 @@ description: "Write or edit technical documentation and user messages. Turn esta
 
 # Publication
 
-Start with what the reader needs to do or decide. In a research report, lead with the finding
-and the limit that most affects its interpretation. Use the product's terminology and define
-unfamiliar terms once.
+Lead with the reader's decision. For a finding, include the limitation that most affects
+its interpretation. Reuse the author's technical terms and define unfamiliar ones once.
 
-## Maintain the product description
+## Maintain the right document
 
-For each change, follow the affected user path through current documentation. Compare
-claims with supported behavior. Resolve discrepancies against the contract and flag defects
-in the product. Correct stale instructions in the same change. Preserve accurate passages,
-historical records and quotes. For a full review, include shipped examples and agent guidance.
+Follow the affected user path. Check claims against supported behavior. Flag product defects
+instead of silently changing a promise. Correct stale passages alongside the change. For a
+full review, include shipped examples and agent guidance. Keep each procedure with its owner.
+Extend the existing guide unless a separate audience cannot use it.
 
-Open the README with what the product does and how it helps its intended reader. Establish
-supported capabilities before a demonstration. Put installation where the audience needs
-it. A library might show a call first. A player needs the supported build before setup.
-Keep navigation short. Follow existing branding. Prefer a centered logo at its natural
-aspect ratio and restrained flat-square badges. Link the latest published version and
-check the workflow filename and branch behind any CI badge.
+Open the README with the product's purpose. Keep navigation short and preserve branding.
+Check version links and the workflow and branch behind CI badges. Show a public example
+with prerequisites, expected output and recovery from a likely error. Test each relevant
+shell on its platform. Link development setup from the contributor guide.
 
-Show a real task using a public interface. Include prerequisites and the expected result.
-Identify placeholders and a way to recover from likely errors. Check relevant shells on
-their own platforms. Link to the contributor guide for development setup. Keep host
-requirements and lifecycle details with integration troubleshooting.
-
-Document the API from the caller's perspective. Include units and side effects, especially
-what happens on failure. An error message should give the reader a way forward. For example,
+Describe API units and side effects, especially on failure. Give a remedy where possible.
 "The log has no timestamps. Enable event timing and record another run to measure delays."
 
-Release notes should explain what changes for users and whether they need to take action.
-Group related outcomes. Check the distributed result and distinguish it from planned work.
-Include compatibility limits without copying the commit log.
-For a model card, relate intended use to the training data. Describe known failures and what
-the model needs at runtime.
+Release notes explain user impact and required actions. Identify compatibility limits and
+distinguish shipped behavior from plans. For a model card, relate intended use to training
+data and explain known failures and runtime requirements.
 
 ## Evidence and reproduction
 
@@ -56,15 +45,20 @@ Code and model weights may have different licenses from the data.
 
 ## Editing
 
-When editing formulaic AI prose, replace sales claims and artificial contrasts with specific
-facts. Cut empty introductions and conclusions that repeat the opening. Use headings and
-emphasis for navigation. Prefer active verbs and sentence case headings. Avoid dramatic
-dashes and mechanical introductions with colons. Keep punctuation required by technical syntax.
+For a style edit, preserve the writer's voice and level of certainty. Keep natural passages
+intact. Fix the smallest passage causing confusion. Respect a request for a full rewrite.
+Never invent an experience or opinion to supply personality.
 
-Check for rhetorical triads across sentences as well as within lists. If an item adds only
-rhythm, cut it. If one action depends on another, explain the dependency. Keep complete
-technical enumerations. Read any prose checker's findings in context. A repeated structure
-can express a required distinction.
+Cut unsupported praise and empty transitions. Combine mechanical fragments where the
+relationship matters. Remove headings and conclusions that only repeat the point. Replace
+artificial contrasts with the actual distinction. Avoid forced synonyms. Read across
+sentences for rhetorical triads. Keep necessary enumerations and purposeful repetition.
+Judge checker notices in context. Stop once the problem is resolved.
+
+Compare the edit with the original for dates, deadlines, figures, exceptions, citations and
+qualifications. Preserve who did what and when. An attempt may fail. A correlation does not
+establish cause. Keep estimates separate from measurements and flag disputed facts outside
+a style-only edit. Preserve direct quotes and historical records.
 
 During final verification, check paths and links. Run examples in a clean environment before
 calling them verified. Label untested steps and list missing sources or release inputs apart
