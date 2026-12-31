@@ -1,6 +1,8 @@
 """Check commit messages without changing the index or working files."""
 
 import argparse
+import json
+import os
 import re
 import shlex
 import stat
@@ -122,6 +124,28 @@ def hook(install):
     print(f"Installed {path}")
 
 
+def ci_history(event, data):
+    if event == "pull_request":
+        request = data["pull_request"]
+        base, head = request["base"]["sha"], request["head"]["sha"]
+    elif event == "push":
+        base, head = data["before"], data["after"]
+    else:
+        raise ValueError("Expected a pull_request or push event")
+    if not all(re.fullmatch("[a-f0-9]{40}", rev) for rev in (base, head)):
+        raise ValueError("Expected complete GitHub commit IDs")
+    if event == "push" and base == "0" * 40:
+        tip = resolve(head)
+        if (git("rev-parse", "--is-shallow-repository").strip() == "false"
+                and git("rev-list", "--parents", "-1", tip).strip() == tip):
+            return [tip]
+        raise ValueError("New branch has no proven base. Fetch full history and supply a range.")
+    commits = history(head, base)
+    if not git("merge-base", base, head).strip():
+        raise ValueError("No common history. Check the event revisions.")
+    return commits
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
@@ -131,6 +155,7 @@ def main():
     span = modes.add_parser("range", help="Check commits reachable from HEAD excluding BASE")
     span.add_argument("base")
     span.add_argument("head")
+    modes.add_parser("ci", help="Read the push or pull request from GITHUB_EVENT_PATH")
     modes.add_parser("install", help="Install a repository-local commit-msg hook")
     modes.add_parser("remove", help="Remove the matching hook from this repository")
     args = parser.parse_args()
@@ -142,7 +167,11 @@ def main():
             return int(not check(args.text, "subject", proposed=True))
         if args.mode == "file":
             return int(not check(args.path.read_bytes().decode(), args.path, template=True))
-        commits = history(args.head, getattr(args, "base", None))
+        if args.mode == "ci":
+            event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+            commits = ci_history(os.environ["GITHUB_EVENT_NAME"], event)
+        else:
+            commits = history(args.head, getattr(args, "base", None))
         valid = True
         for sha in commits:
             message = git("show", "-s", "--format=%B", "--encoding=UTF-8", sha)
@@ -150,7 +179,7 @@ def main():
                 valid = False
         print(f"Checked {len(commits)} commit(s). Review accuracy and scope against the diff.")
         return int(not valid)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(2, f"Commit check blocked: {error}\n")
 
 

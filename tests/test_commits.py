@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -140,3 +141,33 @@ class CommitChecks(unittest.TestCase):
         hooks.write_bytes(b"occupied")
         self.cli("install", status=2)
         self.assertEqual(hooks.read_bytes(), b"occupied")
+
+    def test_ci_selects_event_history_without_the_checkout_merge(self):
+        self.init()
+        event = self.root / "push event.json"
+        self.env.update(GITHUB_EVENT_PATH=str(event), GITHUB_EVENT_NAME="push")
+
+        def revision():
+            return self.git("rev-parse", "HEAD").decode().strip()
+
+        def check(data, status=0):
+            event.write_bytes(json.dumps(data).encode())
+            return self.cli("ci", status=status)
+
+        root = revision()
+        self.assertIn(b"1 commit", check({"before": "0" * 40, "after": root}))
+        self.git("commit", "--allow-empty", "-qm", "fix: legacy")
+        base = revision()
+        self.git("commit", "--allow-empty", "-qm", "Handle empty records")
+        self.git("commit", "--allow-empty", "-qm", "Check missing separators")
+        head = revision()
+        self.assertIn(b"2 commit", check({"before": base, "after": head}))
+        check({"before": root, "after": head}, 1)
+        check({"before": "0" * 40, "after": head}, 2)
+        check({"before": "a" * 40, "after": head}, 2)
+        self.git("checkout", "-qb", "other", base)
+        self.git("commit", "--allow-empty", "-qm", "fix: unrelated")
+        self.assertIn(b"2 commit", check({"before": revision(), "after": head, "forced": True}))
+        self.env["GITHUB_EVENT_NAME"] = "pull_request"
+        check({"pull_request": {"base": {"sha": revision()}, "head": {"sha": head}}})
+        check({"pull_request": {}}, 2)

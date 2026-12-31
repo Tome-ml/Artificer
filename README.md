@@ -221,6 +221,12 @@ Validation reports a digest of the package inputs. The checksum beside
 
 Set the version in [plugin.json](plugin.json). The [CI workflow](.github/workflows/ci.yml)
 runs deterministic checks on Windows and Linux for pull requests and pushes to `main`.
+With a full checkout, `python -I scripts/commits.py ci` reads the GitHub event file.
+It checks the PR head excluding base history, or the push tip excluding the previous
+tip, including divergent updates with a common ancestor. A new root is checked alone.
+For an initial branch with unknown ancestry or an unavailable base, validation stops.
+Recover the previous tip and check an explicit range before resolving the CI boundary.
+
 Linux compares two builds. Only a successful push run on `main` can publish. The publishing
 job verifies the transferred ZIP against the original checksum and manifest before
 publishing it with the checksum under `v<version>`. Published releases stay unchanged.
