@@ -86,6 +86,7 @@ in LF form and update `.gitattributes` with the package allowlist.
 
 [Scenarios](tests/scenarios.json) pair each skill with a neighboring task. List cases
 without a target. Select a skill, case, pair or `all` to preview requests offline.
+Ungraded previews exit 3 because the assessment is incomplete.
 
 ```powershell
 python scripts/evaluate.py
@@ -174,11 +175,12 @@ unverified work. CI makes no model calls.
 
 Only [plugin.json](plugin.json) sets the version. Assess [consumer impact](skills/release/SKILL.md)
 since the last confirmed final publication on this line, even with a patch in preparation.
-Check GitHub drafts and tags separately. A target tag stops preparation. Substitute your
-baseline and impacts in this example.
+Check GitHub drafts and tags separately. A target tag stops preparation.
+Set `$published` to the confirmed version without the `v` prefix. For editorial changes
+alone, expect no release. For other changes, supply all applicable impacts from `--help`.
 
 ```powershell
-python scripts/version.py --published 0.4.0 skill-feature
+python scripts/version.py --published $published editorial
 ```
 
 `--check` requires the target. `--sync` updates only this checkout's manifest.
