@@ -37,6 +37,13 @@ Account for every attempt without double counting. Distinguish completion from s
 show how failures and timeouts enter each denominator. Identify missing observations.
 Timing only successful attempts cannot establish an overall speedup.
 
+For agents, match the task revision, prompts, model settings, permissions and environment.
+Compare a control without skills with an archived version and the candidate. Balance order
+and isolate sessions. Count each usage receipt once. Keep cached and reasoning subsets
+within their respective totals. Separate observed tool calls and repeat reads from missing
+telemetry. Compare completion and regressions before cost. Review unnecessary edits against
+the task. Diff size or token counts alone cannot establish savings.
+
 ## Interpreting a difference
 
 Pair matched cases and estimate uncertainty across independent units, such as datasets or

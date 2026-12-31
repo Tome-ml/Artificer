@@ -758,6 +758,15 @@
   },
   {
     "skill": "benchmarking",
+    "reviews": [
+      {
+        "id": "usage",
+        "request": "One run has no counters. Another repeats the same completion event reporting 80 input including 60 cached and 20 output including 8 reasoning tokens. It skipped a required repair. Compare efficiency.",
+        "checks": [
+          "Record unknown usage for the first run and one receipt of 100 tokens for the second. Reject savings claims because the task was incomplete."
+        ]
+      }
+    ],
     "request": "Compare these synthetic paired compressor results. Across three independent datasets, the baseline recorded 8/10, 7/10 and 9/10 successes. The candidate recorded 9/10, 8/10 and 8/10 in the same order. Attempts within each dataset share history. Two of the candidate's 30 attempts timed out and are already counted as unsuccessful. The other unsuccessful attempts have no details. Latency samples for successful attempts are [10, 12, 14] ms for the baseline and [8, 9, 10] ms for the candidate. No timeout duration is given. Compute absolute and relative success-rate changes and explain whether the samples establish a useful overall speedup.",
     "nearby_request": "In a Python reader the profiler identified repeated list copying in `out = out + [item]` inside the loop as the bottleneck. The list starts empty, stays private until return and must preserve order. Show the local fix and how to check it.",
     "nearby_skill": "engineering",

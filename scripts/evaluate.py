@@ -7,13 +7,86 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
+from subprocess import run as run_client
 
 from fixtures import GIT_CASES, grade, observe_commits, permissions, snapshot
 from validate import ROOT, read_json, read_scenarios, validate
 
 STATUSES = ("passed", "failed", "blocked", "skipped", "unverified", "requires human review")
 CHILD = "ARTIFICER_EVALUATION_CHILD"
+
+
+TOKEN_FIELDS = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning_output_tokens")
+TOOLS = {"command_execution", "file_change", "mcp_tool_call", "tool_call", "collab_tool_call",
+         "web_search"}
+
+
+def read_turn(stream, result):
+    """Read one codex exec JSONL turn without retaining messages or tool arguments."""
+    answer = ""
+    calls = {}
+    complete = False
+    totals = None
+    started = False
+    for line in stream.decode().splitlines():
+        if not line.strip():
+            continue
+        event = json.loads(line)
+        if not isinstance(event, dict) or not isinstance(event.get("type"), str):
+            raise ValueError("Expected a Codex event")
+        kind = event["type"]
+        if kind in {"turn.failed", "error"}:
+            raise ValueError("Unsuccessful turn")
+        if kind == "turn.started":
+            if started or complete:
+                raise ValueError("Expected a single turn")
+            started = True
+        if kind == "turn.completed":
+            # The CLI already differences cumulative counters. Duplicate receipts add no usage.
+            usage = event.get("usage")
+            if complete and usage != totals:
+                totals = None
+            elif not complete:
+                totals = usage
+            complete = True
+        if kind != "item.completed":
+            continue
+        item = event.get("item")
+        if not isinstance(item, dict) or not isinstance(item.get("type"), str):
+            raise ValueError("Invalid Codex item")
+        if item["type"] == "agent_message" and item.get("phase") != "commentary":
+            answer = item.get("text")
+        elif item["type"] in TOOLS:
+            identifier = item.get("id")
+            if not isinstance(identifier, str) or not identifier:
+                raise ValueError("Missing tool item ID")
+            calls[identifier] = item
+    if not complete or not isinstance(answer, str) or not answer.strip():
+        raise ValueError("Missing completed response")
+
+    usage = {}
+    for field in TOKEN_FIELDS:
+        value = totals.get(field) if isinstance(totals, dict) else None
+        usage[field] = value if type(value) is int and value >= 0 else None
+    for part, total in (("cached_input_tokens", "input_tokens"),
+                        ("reasoning_output_tokens", "output_tokens")):
+        if usage[part] is not None and usage[total] is not None and usage[part] > usage[total]:
+            usage[part] = None
+    # A default all-zero receipt can mean the provider supplied no counters
+    if not any(usage.values()):
+        usage = dict.fromkeys(TOKEN_FIELDS)
+    reads = []
+    for item in calls.values():
+        if item["type"] == "mcp_tool_call" and item.get("tool") in {"read_file", "read_text_file"}:
+            args = item.get("arguments")
+            path = args.get("path") if isinstance(args, dict) else None
+            if isinstance(path, str) and path and item.get("status") == "completed":
+                reads.append((str(item.get("server")), path))
+    result.update(usage=usage, tool_calls=len(calls),
+                  repeated_file_reads=len(reads) - len(set(reads)) if reads else None)
+    return answer.strip()
 
 
 def scenarios(root, explicit, writable=False, baseline=False, reviews=False):
@@ -97,7 +170,7 @@ def run_codex(request, model, *, fixture=None, result=None, baseline=False, keep
                    LOCALAPPDATA=tmp, APPDATA=tmp,
                    CODEX_HOME=os.environ.get("CODEX_HOME", str(Path.home() / ".codex")))
         env[CHILD] = "1"
-        command = [executable, "exec", "--model", model, "--ephemeral", "--ignore-user-config",
+        command = [executable, "exec", "--json", "--model", model, "--ephemeral", "--ignore-user-config",
                    "--skip-git-repo-check", "--web-search", "disabled",
                    "--no-subagents", "--no-read-memories", "--strict-config",
                    "--enable", "host_skills_read",
@@ -116,13 +189,19 @@ def run_codex(request, model, *, fixture=None, result=None, baseline=False, keep
                         "omit_skill_descriptions"):
             command.extend(["--disable", feature])
         try:
-            login = subprocess.run([executable, "login", "status"], cwd=project, env=env,
+            login = run_client([executable, "login", "status"], cwd=project, env=env,
                                    capture_output=True, timeout=15, check=False)
             if login.returncode or b"logged in using chatgpt" not in (
                     login.stdout + login.stderr).lower():
                 return "blocked", "Could not confirm an existing Codex ChatGPT login.", ""
-            response = subprocess.run([*command, "-"], input=request.encode(), cwd=project,
+            if result is None:
+                result = {}
+            start = time.monotonic()
+            try:
+                response = run_client([*command, "-"], input=request.encode(), cwd=project,
                                       env=env, capture_output=True, timeout=180, check=False)
+            finally:
+                result["duration_seconds"] = time.monotonic() - start
         except subprocess.TimeoutExpired:
             return "blocked", "Codex timed out. Check local access before retrying.", ""
         except OSError as error:
@@ -133,11 +212,9 @@ def run_codex(request, model, *, fixture=None, result=None, baseline=False, keep
             return "blocked", (f"Codex exited {response.returncode}. Check CLI support, "
                                "model access and sign-in."), ""
         try:
-            answer = response.stdout.decode().strip()
-        except UnicodeDecodeError:
-            return "blocked", "Codex returned invalid UTF-8.", ""
-        if not answer:
-            return "blocked", "Codex returned no response.", ""
+            answer = read_turn(response.stdout, result)
+        except ValueError:
+            return "blocked", "Invalid or incomplete Codex event stream.", ""
         if fixture:
             try:
                 status, reason = grade(fixture, project, before, result, executable, env)

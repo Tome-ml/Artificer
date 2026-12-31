@@ -480,6 +480,48 @@ class PackageChecks(unittest.TestCase):
 
 
 class EvaluationChecks(unittest.TestCase):
+    @staticmethod
+    def events(*events):
+        message = {"type": "item.completed", "item": {"id": "answer", "type": "agent_message",
+                                                     "text": "private answer"}}
+        return b"\n".join(json.dumps(e).encode() for e in (
+            {"type": "turn.started"}, message, *events))
+
+    def test_single_turn_usage_and_tool_identity(self):
+        totals = dict(input_tokens=32, cached_input_tokens=21, output_tokens=13,
+                      reasoning_output_tokens=5)
+        receipt = {"type": "turn.completed", "usage": totals}
+        item = {"id": "a", "type": "mcp_tool_call", "server": "files", "tool": "read_file",
+                "arguments": {"path": "private.txt"}, "status": "completed"}
+        event = {"type": "item.completed", "item": item}
+        result = {}
+        answer = evaluate.read_turn(self.events(
+            {"type": "item.started", "item": item}, event, event,
+            {"type": "item.completed", "item": {**item, "id": "b"}},
+            {"type": "item.completed", "item": {"type": "tool_call", "id": "c", "tool": "exec"}},
+            {"type": "item.completed", "item": {"type": "function_call_output", "name": "exec"}},
+            {"type": "token_count", "total_token_usage": totals}, receipt, receipt), result)
+        self.assertEqual(answer, "private answer")
+        self.assertEqual(result, {"tool_calls": 3, "repeated_file_reads": 1, "usage": totals})
+
+    def test_unavailable_usage_does_not_change_the_answer(self):
+        empty = dict.fromkeys(evaluate.TOKEN_FIELDS)
+        for bad in (None, {}, "missing", [], {"input_tokens": True, "output_tokens": -1},
+                    {"input_tokens": 0, "output_tokens": 0}, {"input_tokens": 3.5}):
+            result = {}
+            evaluate.read_turn(self.events({"type": "turn.completed", "usage": bad}), result)
+            self.assertEqual(result["usage"], empty)
+            self.assertIsNone(result["repeated_file_reads"])
+        one = {"type": "turn.completed", "usage": {"input_tokens": 4, "cached_input_tokens": 5}}
+        evaluate.read_turn(self.events(one), result)
+        self.assertEqual(result["usage"], {**empty, "input_tokens": 4})
+        evaluate.read_turn(self.events(one, {**one, "usage": {"input_tokens": 8}}), result)
+        self.assertEqual(result["usage"], empty)
+        for stream in (b"broken", self.events(), self.events({"type": "turn.failed"}),
+                       self.events({"type": "turn.started"}, one)):
+            with self.assertRaises(ValueError):
+                evaluate.read_turn(stream, {})
+
     def cli(self, *args):
         output = io.StringIO()
         with patch.object(sys, "argv", ["evaluate.py", *args, "--json"]), \
@@ -561,7 +603,7 @@ class EvaluationChecks(unittest.TestCase):
             self.assertEqual(config.count("enabled=false"), 2)
 
     @patch("evaluate.shutil.which", return_value="codex")
-    @patch("evaluate.subprocess.run", side_effect=AssertionError("unexpected live run"))
+    @patch("evaluate.run_client", side_effect=AssertionError("unexpected live run"))
     def test_reject_temp_workspace_inside_a_repository(self, run, _):
         with tempfile.TemporaryDirectory() as tmp, patch.object(tempfile, "tempdir", tmp):
             (Path(tmp) / ".git").mkdir()
@@ -572,7 +614,7 @@ class EvaluationChecks(unittest.TestCase):
             run.assert_not_called()
 
     @patch("evaluate.shutil.which", return_value="codex")
-    @patch("evaluate.subprocess.run")
+    @patch("evaluate.run_client")
     def test_isolated_prompts_and_ungraded_output(self, run, _):
         projects = []
         case = next(c for c in read_scenarios(SOURCE) if c["skill"] == "engineering")
@@ -595,7 +637,9 @@ class EvaluationChecks(unittest.TestCase):
             self.assertIn("shell_tool", command)
             prefix = "" if len(projects) == 1 else "$audit "
             self.assertEqual(kwargs["input"].decode(), prefix + case["nearby_request"])
-            return subprocess.CompletedProcess(command, 0, b"private answer", b"private details")
+            self.assertIn("--json", command)
+            stream = self.events({"type": "turn.completed"})
+            return subprocess.CompletedProcess(command, 0, stream, b"private details")
 
         run.side_effect = respond
         for flags in ([], ["--explicit"]):
@@ -610,7 +654,7 @@ class EvaluationChecks(unittest.TestCase):
         self.assertNotEqual(*projects)
 
     @patch("evaluate.shutil.which", return_value="codex")
-    @patch("evaluate.subprocess.run")
+    @patch("evaluate.run_client")
     def test_execution_problems_are_not_behavioral_failures(self, run, _):
         login = subprocess.CompletedProcess([], 0, b"", b"Logged in using ChatGPT")
         for failure in (OSError("private"), subprocess.TimeoutExpired("private", 1),
@@ -625,7 +669,7 @@ class EvaluationChecks(unittest.TestCase):
         self.assertEqual(self.cli("audit.positive", "--codex", "model")[0], 2)
 
     @patch("evaluate.shutil.which", return_value="codex")
-    @patch("evaluate.subprocess.run")
+    @patch("evaluate.run_client")
     def test_pair_runs_in_separate_projects(self, run, _):
         projects = []
         settings = []
@@ -645,7 +689,8 @@ class EvaluationChecks(unittest.TestCase):
             self.assertIn("Fast,", path.read_text(encoding="utf-8"))
             text = path.read_text(encoding="utf-8").split("The SDK")[-1]
             path.write_bytes(("The SDK" + text).encode())
-            return subprocess.CompletedProcess(command, 0, b"Updated", b"")
+            stream = self.events({"type": "turn.completed"})
+            return subprocess.CompletedProcess(command, 0, stream, b"")
 
         run.side_effect = respond
         code, report = self.cli("introductions", "--writable", "--codex", "same-model")
@@ -656,18 +701,20 @@ class EvaluationChecks(unittest.TestCase):
         self.assertNotIn("Fast,", json.dumps(report))
         self.assertEqual(report["comparisons"][0]["status"], "requires human review")
         for result in report["results"]:
+            self.assertGreaterEqual(result["duration_seconds"], 0)
             self.assertEqual(result["modified"], ["README.md"])
             self.assertEqual(result["deterministic"], "passed")
             self.assertEqual(result["status"], "requires human review")
             self.assertEqual(result["selection"], "unobserved")
 
     @patch("evaluate.shutil.which", return_value="codex")
-    @patch("evaluate.subprocess.run")
+    @patch("evaluate.run_client")
     def test_writable_no_edit_and_unsupported_sandbox(self, run, _):
         login = subprocess.CompletedProcess([], 0, b"", b"Logged in using ChatGPT")
         args = ("engineering.records", "--writable", "--baseline", "--codex", "model")
-        for outcome, expected in [(subprocess.CompletedProcess([], 0, b"Done", b""), 1),
-                                  (subprocess.CompletedProcess([], 0, b"No", b"sandbox failed"), 2),
+        stream = self.events({"type": "turn.completed"})
+        for outcome, expected in [(subprocess.CompletedProcess([], 0, stream, b""), 1),
+                                  (subprocess.CompletedProcess([], 0, stream, b"sandbox failed"), 2),
                                   (subprocess.CompletedProcess([], 1, b"", b"unsupported"), 2),
                                   (subprocess.TimeoutExpired("codex", 180), 2),
                                   (subprocess.CompletedProcess([], 0, b"\xff", b""), 2)]:

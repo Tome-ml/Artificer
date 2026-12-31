@@ -151,6 +151,15 @@ Temporary projects are removed even on failure. Use `--keep` with a new director
 checkout to retain fixture files. Treat submissions as untrusted code. With `--json`, stdout
 contains the report. Keep stderr private and sanitize review notes.
 
+The report measures elapsed seconds around the CLI process, excluding sign-in and grading.
+The [Codex event definitions](https://github.com/openai/codex/blob/cfbdbdcc4a6308425c91e70d30fca332f1bdd530/codex-rs/exec/src/exec_events.rs)
+and [JSONL writer](https://github.com/openai/codex/blob/cfbdbdcc4a6308425c91e70d30fca332f1bdd530/codex-rs/exec/src/event_processor_with_jsonl_output.rs)
+define the single-turn receipt. Cached input is part of input. Reasoning is part of output.
+Ignore cumulative updates. Missing or invalid counts remain null. Tool counts cover distinct
+completed tool items. Repeated reads count only successful MCP file reads with the same
+server and literal path. Without such events this metric is unavailable. Do not infer
+total file access or subscription savings.
+
 ### Compare independent sessions
 
 Compare the writable pairs `validation` (Python), `native` (C++), `annotations` and
