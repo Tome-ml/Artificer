@@ -96,6 +96,8 @@ The checker reports these as unsupported because they can require build or scrip
 Use the [evaluation guide](tests/README.md) for separate live runs and fixture comparisons.
 Validation reports a digest of the package inputs. The checksum beside
 `dist/artificer-<version>.zip` covers the full archive including the generated guide.
+Keep distributed text in LF form so Git checkout settings cannot change the digest.
+When changing the package allowlist, review `.gitattributes` as well.
 
 ## Releases
 

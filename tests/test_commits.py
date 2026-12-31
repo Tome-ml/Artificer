@@ -96,6 +96,21 @@ class CommitChecks(unittest.TestCase):
         self.cli("commit", "HEAD")
         self.cli("range", "HEAD", "HEAD", status=2)
 
+    def test_distributed_inputs_survive_windows_checkout_conversion(self):
+        self.init()
+        self.git("config", "--local", "core.autocrlf", "true")
+        source = SCRIPT.parents[1]
+        paths = [".gitattributes", "plugin.json", "LICENSE", "scripts/commits.py",
+                 "skills/engineering/SKILL.md", "assets/icon.png"]
+        for name in paths:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes((source / name).read_bytes())
+        self.git("add", "--", *paths)
+        self.git("checkout-index", "--prefix=copy/", "--", *paths[1:])
+        for name in paths[1:]:
+            self.assertEqual((self.root / "copy" / name).read_bytes(), (source / name).read_bytes())
+
     def test_authorized_path_commit_leaves_the_users_index_intact(self):
         self.init()
         self.cli("install")

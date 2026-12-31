@@ -1,0 +1,5 @@
+/plugin.json text eol=lf
+/LICENSE text eol=lf
+/skills/*/SKILL.md text eol=lf
+/scripts/commits.py text eol=lf
+/assets/icon.png binary
