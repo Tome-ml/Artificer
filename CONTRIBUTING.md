@@ -241,4 +241,13 @@ records the tested revision and version with both files' sizes and SHA-256 diges
 job output. The publishing job checks the downloaded files against that record and
 compares each ZIP entry with the checkout or generated guide. It publishes those same
 files under `v<version>`. Published releases stay unchanged.
-Inspect drafts or conflicting tags before retrying an interrupted run.
+
+The publishing job checks the stable releases against remote tags and main history.
+It creates a draft for the tested commit without creating a separate tag. Only the current
+main tip can publish. CI checks the uploaded assets again after publication.
+
+After an interruption, rerun the failed job for the same main tip. CI resumes its own
+matching draft and uploads only missing files. If build outputs are unavailable, rerun
+all jobs. A conflicting tag or a draft for another revision requires maintainer review.
+Compare the target and generated notes with the run, then inspect asset digests and
+upload states. CI leaves conflicts intact. Never replace a public release to retry a run.

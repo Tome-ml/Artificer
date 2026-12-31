@@ -1,5 +1,7 @@
+import hashlib
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -12,7 +14,7 @@ import commits
 import release
 
 
-class ReleaseHistory(unittest.TestCase):
+class GitProject(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(prefix="release history ")
         self.addCleanup(tmp.cleanup)
@@ -39,6 +41,8 @@ class ReleaseHistory(unittest.TestCase):
         commits.git("add", "--", "plugin.json")
         return self.commit("Prepare release " + version)
 
+
+class ReleaseHistory(GitProject):
     def test_retry_after_failed_push_and_reject_regression(self):
         before = self.prepare("0.5.0")
         head = self.commit("Correct the fixture")
@@ -121,3 +125,212 @@ class ReleaseHistory(unittest.TestCase):
     def test_subjects_remain_data(self):
         self.assertEqual(release.notes("Add $(cmd) <img> [link](url) @team\n\n## Fake"),
                          "## Added\n" r"- Add $(cmd) &lt;img&gt; \[link\](url) &#64;team")
+
+    @patch("release.subprocess.check_output")
+    def test_github_pagination_and_request_data(self, command):
+        command.return_value = b'[[], [{"id": 23}]]'
+        self.assertEqual(release.api("releases", pages=True), [{"id": 23}])
+        self.assertIn("--paginate", command.call_args.args[0])
+        for response in (b"[]", b"{}", b"[{}]", b"invalid"):
+            command.return_value = response
+            with self.assertRaises(ValueError):
+                release.api("releases", pages=True)
+        data = {"body": "$(cmd)\n--flag"}
+        command.return_value = b'{"id": 4}'
+        release.api("releases", method="POST", data=data)
+        self.assertEqual(json.loads(command.call_args.kwargs["input"]), data)
+        self.assertNotIn("$(cmd)", str(command.call_args.args))
+        release.api("releases/4/assets", method="POST", upload=Path("dist/test.zip"))
+        self.assertIn("https://uploads.github.com/repos/Tome-ml/Artificer/"
+                      "releases/4/assets?name=test.zip", command.call_args.args[0])
+
+
+class Publication(GitProject):
+    def setUp(self):
+        super().setUp()
+        base = self.prepare("0.9.0")
+        self.prepare("0.10.0")
+        self.head = self.main = self.commit("Fix offline installation")
+        self.tags = {"v0.9.0": base, "historical": base}
+        self.records = [
+            dict(tag_name="v0.9.0", draft=False, prerelease=False, published_at="2026-01-01",
+                 target_commitish=base),
+            dict(tag_name="v2.0.0-rc.1", draft=False, prerelease=True),
+            dict(tag_name="v2.0.0", draft=True, prerelease=False),
+        ]
+        self.uploads = []
+        self.writes = []
+        self.fail_upload = False
+        self.assets = {}
+        Path("dist").mkdir()
+        for suffix in (".zip", ".zip.sha256"):
+            path = Path("dist") / ("artificer-0.10.0" + suffix)
+            path.write_bytes(suffix.encode())
+            digest = hashlib.sha256(suffix.encode()).hexdigest()
+            self.assets[path.name] = dict(size=path.stat().st_size, digest="sha256:" + digest)
+        self.build = dict(commit=self.head, version="0.10.0", assets=self.assets)
+        mock = patch.object(release, "api", self.api)
+        mock.start()
+        self.addCleanup(mock.stop)
+
+    def api(self, resource, *, method="GET", data=None, upload=None, pages=False):
+        if method == "GET":
+            if resource == "git/ref/heads/main":
+                return {"object": {"sha": self.main}}
+            if resource == "releases/7":
+                return self.records[-1].copy()
+            self.assertTrue(pages)
+            if resource == "tags":
+                return [dict(name=k, commit={"sha": v}) for k, v in self.tags.items()]
+            if resource == "releases":
+                return [item.copy() for item in self.records]
+            self.assertEqual(resource, "releases/7/assets")
+            return self.uploads.copy()
+        if upload:
+            self.assertEqual((method, resource), ("POST", "releases/7/assets"))
+            self.assertTrue(self.records[-1]["draft"])
+            if self.fail_upload and self.uploads:
+                raise OSError("interrupted")
+            self.writes.append(upload.name)
+            item = dict(name=upload.name, state="uploaded", size=upload.stat().st_size,
+                        digest="sha256:" + hashlib.sha256(upload.read_bytes()).hexdigest())
+            self.uploads.append(item)
+            return item
+        self.writes.append(method)
+        if method == "POST":
+            self.assertEqual(resource, "releases")
+            self.assertTrue(data["draft"])
+            self.records.append(dict(data, id=7, author={"login": "github-actions[bot]"}))
+        else:
+            self.assertEqual((method, resource), ("PATCH", "releases/7"))
+            self.assertEqual(data, {"draft": False, "make_latest": "true"})
+            self.records[-1].update(draft=False, published_at="2026-01-02")
+            self.tags["v0.10.0"] = self.head
+        return self.records[-1].copy()
+
+    def interrupt(self):
+        self.fail_upload = True
+        with self.assertRaisesRegex(OSError, "interrupted"):
+            release.publish(self.build)
+        self.fail_upload = False
+        self.assertTrue(self.records[-1]["draft"])
+        self.assertNotIn("v0.10.0", self.tags)
+
+    def test_resume_then_keep_public_release_unchanged(self):
+        self.interrupt()
+        draft = self.records[-1]
+        self.assertEqual(draft["name"], "v0.10.0")
+        self.assertEqual(draft["target_commitish"], self.head)
+        self.assertEqual(draft["body"], "## Fixed\n- Fix offline installation")
+        draft["body"] = draft["body"].replace("\n", "\r\n")
+        release.publish(self.build)
+        self.assertFalse(draft["draft"])
+        self.assertEqual(self.tags["v0.10.0"], self.head)
+        release.publish(self.build)
+        self.main = self.commit("Clarify installation")
+        release.publish(dict(self.build, commit=self.main))
+        self.assertEqual(self.writes, ["POST", *self.assets, "PATCH"])
+        self.uploads.pop()
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            release.publish(self.build)
+        self.assertEqual(self.writes.count("PATCH"), 1)
+
+    def test_initial_publication(self):
+        self.records.clear()
+        release.publish(self.build)
+        self.assertEqual(self.writes, ["POST", *self.assets, "PATCH"])
+
+    def test_conflicting_drafts_and_uploads(self):
+        self.interrupt()
+        for field, value in (("body", "edited"), ("name", "wrong"), ("author", {"login": "me"}),
+                             ("target_commitish", "b" * 40), ("prerelease", True)):
+            with self.subTest(field=field), patch.dict(self.records[-1], {field: value}):
+                with self.assertRaises(ValueError):
+                    release.publish(self.build)
+        for field, value in (("name", "unknown"), ("size", 0), ("state", "starter"),
+                             ("digest", "sha256:" + "0" * 64)):
+            with self.subTest(field=field), patch.dict(self.uploads[0], {field: value}):
+                with self.assertRaisesRegex(ValueError, "asset"):
+                    release.publish(self.build)
+        self.uploads.append(self.uploads[0])
+        with self.assertRaisesRegex(ValueError, "asset"):
+            release.publish(self.build)
+        self.assertEqual(self.writes, ["POST", next(iter(self.assets))])
+
+    def test_reject_unverified_history_and_tag_collisions(self):
+        for target in ("a" * 40, self.head):
+            with patch.dict(self.tags, {"v0.10.0": target}), self.assertRaises(ValueError):
+                release.publish(self.build)
+        with patch.dict(self.records[0], target_commitish=self.head), self.assertRaises(ValueError):
+            release.publish(self.build)
+        for target in ("b" * 40, self.head):
+            with patch.dict(self.records[0], target_commitish=target):
+                with patch.dict(self.tags, {"v0.9.0": target}), self.assertRaises(ValueError):
+                    release.publish(self.build)
+        self.records.append(self.records[0])
+        with self.assertRaises(ValueError):
+            release.publish(self.build)
+        self.records.pop()
+        with self.assertRaisesRegex(ValueError, "Superseded"):
+            release.publish(dict(self.build, version="0.8.0"))
+        self.main = self.commit("Advance main")
+        with self.assertRaisesRegex(ValueError, "Stale"):
+            release.publish(self.build)
+        self.assertFalse(self.writes)
+
+    def test_insufficient_permissions_and_failed_lookups(self):
+        for blocked in ("tags", "releases", "git/ref/heads/main", "POST"):
+            def denied(resource, **kwargs):
+                if resource == blocked or kwargs.get("method") == blocked:
+                    raise subprocess.CalledProcessError(1, "gh")
+                return self.api(resource, **kwargs)
+
+            with patch.object(release, "api", denied):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    release.publish(self.build)
+        self.assertFalse(self.writes)
+
+    def test_concurrent_change_blocks_publication(self):
+        self.interrupt()
+        for change in ("tag", "main", "draft", "asset", "newer"):
+            def race(resource, **kwargs):
+                result = self.api(resource, **kwargs)
+                if kwargs.get("upload"):
+                    if change == "tag":
+                        self.tags["v0.10.0"] = self.head
+                    elif change == "main":
+                        self.main = "a" * 40
+                    elif change == "draft":
+                        self.records[-1]["id"] = 8
+                    elif change == "asset":
+                        self.uploads.pop()
+                    else:
+                        self.tags["v1.0.0"] = self.head
+                        self.records.append(dict(self.records[0], tag_name="v1.0.0",
+                                                 target_commitish=self.head))
+                return result
+
+            with self.subTest(change=change), patch.dict(self.tags), patch.dict(self.records[-1]):
+                with patch.object(release, "api", race), self.assertRaises(ValueError):
+                    release.publish(self.build)
+                self.main = self.head
+                del self.uploads[1:]
+        self.assertNotIn("PATCH", self.writes)
+
+    def test_check_public_tag_and_assets_after_publication(self):
+        for change in ("tag", "asset"):
+            def race(resource, **kwargs):
+                result = self.api(resource, **kwargs)
+                if kwargs.get("method") == "PATCH":
+                    if change == "tag":
+                        self.tags["v0.10.0"] = "b" * 40
+                    else:
+                        self.uploads.pop()
+                return result
+
+            with patch.dict(self.tags), patch.object(release, "api", race):
+                with self.assertRaises(ValueError):
+                    release.publish(self.build)
+            self.records.pop()
+            self.uploads.clear()
+        self.assertEqual(self.writes.count("PATCH"), 2)

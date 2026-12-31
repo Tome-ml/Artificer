@@ -1078,54 +1078,6 @@ class ReleaseChecks(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(b"requires a push", result.stderr)
 
-    @patch("release.subprocess.run")
-    @patch("release.subprocess.check_output")
-    def test_preserve_releases_and_stop_on_uncertain_state(self, lookup, run):
-        args = ("v1", "one.zip", "one.zip.sha256", "abc")
-        lookup.return_value = b'[[], [{"tag_name":"v1","draft":false}]]'
-        release.publish(*args)
-        lookup.return_value = b'[[{"tag_name":"v1","draft":true}]]'
-        with self.assertRaisesRegex(ValueError, "draft"):
-            release.publish(*args)
-        lookup.return_value = b'{}'
-        with self.assertRaises(ValueError):
-            release.publish(*args)
-        lookup.side_effect = [b"[[]]", b'[[{"name":"v1","commit":{"sha":"def"}}]]']
-        with self.assertRaisesRegex(ValueError, "def"):
-            release.publish(*args)
-        for prior in ([], [b"[[]]"]):
-            lookup.side_effect = [*prior, subprocess.CalledProcessError(1, "gh")]
-            with self.assertRaises(subprocess.CalledProcessError):
-                release.publish(*args)
-        run.assert_not_called()
-
-    @patch("release.subprocess.run")
-    @patch("release.subprocess.check_output")
-    def test_tag_creation_and_matching_retry(self, lookup, run):
-        args = ("v1", "one.zip", "one.zip.sha256", "abc")
-        lookup.return_value = b"[[]]"
-        release.publish(*args)
-        self.assertEqual(run.call_count, 2)
-        self.assertIn("sha=abc", run.call_args_list[0].args[0])
-        create = run.call_args
-        self.assertTrue(create.kwargs["check"])
-        self.assertIn("--verify-tag", create.args[0])
-        self.assertEqual(create.args[0][3:6], list(args[:3]))
-        run.reset_mock()
-        lookup.side_effect = [b"[[]]", b'[[{"name":"v1","commit":{"sha":"abc"}}]]']
-        release.publish(*args)
-        self.assertEqual(run.call_args_list, [create])
-
-    @patch("release.subprocess.run")
-    @patch("release.listing", return_value=[])
-    def test_failed_tag_creation_cannot_publish(self, _, run):
-        run.side_effect = subprocess.CalledProcessError(1, "gh")
-        with self.assertRaises(subprocess.CalledProcessError):
-            release.publish("v1", "one.zip", "one.zip.sha256", "abc")
-        run.assert_called_once()
-        self.assertTrue(run.call_args.kwargs["check"])
-        self.assertNotIn("release", run.call_args.args[0])
-
 
 if __name__ == "__main__":
     unittest.main()
