@@ -226,6 +226,14 @@ tip, including divergent updates with a common ancestor. A new root is checked a
 For an initial branch with unknown ancestry or an unavailable base, validation stops.
 Recover the previous tip and check an explicit range before resolving the CI boundary.
 
+Release notes follow first-parent history from the last stable publication through the
+tested commit. Write specific subjects that read well as bullets. A pull request merge
+contributes its title. The generator groups changes under Added, Changed, Fixed, Research
+and Breaking Changes, omitting empty sections and routine version preparation. Use a
+separate `Research: <finding>` or `Breaking-Change: <migration>` trailer when needed. Keep
+required attribution. A range with no entries links to the comparison. An initial
+release with no entries has an empty body.
+
 Linux compares two builds. Only a successful push run on `main` can publish. The publishing
 job verifies the transferred ZIP against the original checksum and manifest before
 publishing it with the checksum under `v<version>`. Published releases stay unchanged.

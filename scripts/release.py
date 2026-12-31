@@ -1,14 +1,99 @@
 """Publish the verified distribution from the main branch workflow."""
 
 import hashlib
+import html
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
+from commits import git
 from version import precedence
+
+REPOSITORY = "Tome-ml/Artificer"
+SECTIONS = ("Added", "Changed", "Fixed", "Research", "Breaking Changes")
+PREFIX = re.compile(
+    r"(feat(?:ure)?|fix|bugfix|hotfix|docs?|tests?|ci|build|perf|refactor|chore|style|"
+    r"revert|research|breaking(?:[ -]change)?|release|format|[a-z][\w-]*(?=[(!]))"
+    r"(?:\([^)]+\))?(!?):\s*", re.I
+)
+DETAIL = re.compile(r"(research|breaking[ -]change):\s*", re.I)
+HOUSEKEEPING = re.compile(
+    r"(?:(?:prepare|cut|publish|bump|update|set|release)(?: the)?(?: release| version)?"
+    r"(?: to)? v?\d+\.\d+\.\d+|v?\d+\.\d+\.\d+|(?:format|reformat|tidy) "
+    r"(?:code|sources?|files|whitespace)|(?:run|apply) (?:ruff|black|formatting))", re.I
+)
+
+
+def _entry(line):
+    prefix = PREFIX.match(line)
+    text = line[prefix.end():].strip() if prefix else line
+    text = re.sub(r"(?:\s+\(#\d+\)|[.!?])+$", "", text).strip()
+    if not text or not text.isprintable():
+        return None
+    verb = text.split()[0].lower()
+    kind = prefix[1].lower() if prefix else verb
+    if prefix and (prefix[2] or kind.startswith("breaking")):
+        section = "Breaking Changes"
+    elif (prefix and kind in {"style", "format"}) or HOUSEKEEPING.fullmatch(text):
+        return None
+    elif kind in {"add", "added", "feat", "feature", "introduce"}:
+        section = "Added"
+    elif kind in {"fix", "fixed", "fixes", "correct", "repair", "bugfix", "hotfix"}:
+        section = "Fixed"
+    elif kind in {"research", "study", "evaluation", "evaluate"}:
+        section = "Research"
+    else:
+        section = "Changed"
+        if kind == "revert" and prefix and verb != "revert":
+            text = "Revert " + text
+    return section, text
+
+
+def notes(log):
+    entries = {}
+    for message in log.split("\0"):
+        lines = message.strip().splitlines()
+        if not lines or lines[0].startswith(("fixup! ", "squash! ", "amend! ")):
+            continue
+        title, *body = lines
+        if title.startswith("Merge pull request "):
+            title = next((line.strip() for line in body if line.strip()), "")
+            if re.match(r"(?i)(co-authored-by|signed-off-by):", title):
+                title = ""
+        elif title.startswith(("Merge branch ", "Merge remote-tracking branch ", "Merge tag ")):
+            title = ""
+        for line in [title, *(line for line in body if DETAIL.match(line))]:
+            entry = _entry(line)
+            if entry:
+                section, text = entry
+                key = text.casefold()
+                if key not in entries or section == "Breaking Changes":
+                    entries[key] = entry
+    groups = {section: [] for section in SECTIONS}
+    for section, text in entries.values():
+        escaped = html.escape(text, quote=False).replace("@", "&#64;")
+        groups[section].append("- " + re.sub(r"([\\\[\]])", r"\\\1", escaped))
+    return "\n\n".join("## " + name + "\n" + "\n".join(items)
+                       for name, items in groups.items() if items)
+
+
+def release_notes(head, tag, previous=None):
+    if git("rev-parse", "--is-shallow-repository").strip() != "false":
+        raise ValueError("Fetch full history before generating release notes")
+    span = head
+    if previous:
+        old_tag, base = previous
+        if base not in git("rev-list", "--first-parent", head).splitlines():
+            raise ValueError("Published revision is outside the first-parent history")
+        span = f"{base}..{head}"
+    body = notes(git("log", "--first-parent", "--reverse", "-z", "--format=%B", span))
+    if not body and previous:
+        return f"[Full comparison](https://github.com/{REPOSITORY}/compare/{old_tag}...{tag})"
+    return body
 
 
 def artifacts(root, expected):
