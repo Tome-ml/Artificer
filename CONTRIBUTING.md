@@ -1,8 +1,8 @@
 # Contributing to Artificer
 
 Use a trusted checkout. Follow the [skill format](AGENTS.md#write-a-standalone-skill)
-and [commit rules](README.md#check-commits). Include scenarios and user guidance with
-each change.
+and [commit rules](README.md#check-commits). Cover behavior changes with scenarios.
+Update user guidance when the change affects what readers need to do.
 
 ## Develop across Windows projects
 
@@ -131,7 +131,7 @@ as untrusted. With `--json`, share only sanitized stdout and keep stderr private
 
 The evaluator compares every file with its original bytes, including line endings.
 An empty `edit` list permits no changes. Only paths in `remove` may disappear.
-Review unexpected paths and new document counts. In `simplification.setup`, check
+Review unexpected paths and the count of unrequested documents. In `simplification.setup`, check
 lost commands and the conditions for running them. Line counts alone say little about
 whether an edit was necessary. Python probes run in a separate read-only sandbox
 without networking. Inspect assertions and C++ boundary behavior manually.
