@@ -126,6 +126,15 @@ class ReleaseHistory(GitProject):
         self.assertEqual(release.notes("Add $(cmd) <img> [link](url) @team\n\n## Fake"),
                          "## Added\n" r"- Add $(cmd) &lt;img&gt; \[link\](url) &#64;team")
 
+    def test_release_automation_and_meaningful_tooling(self):
+        log = ("Bump version from 1.0.0 to 1.1.0\0Prepare Artificer release 1.1.0\0"
+               "chore: release v1.1.0 [skip ci]\0Merge request !123\0"
+               "Changed: Preserve HTTP (#8) [CI skip]\0Preserve HTTP.\0"
+               "chore: Update build tooling\0Update SDK from 1.0.0 to 1.1.0\0"
+               "Fixed: Handle C++ symbols")
+        self.assertEqual(release.notes(log), "## Changed\n- Preserve HTTP\n- Update build tooling"
+                         "\n- Update SDK from 1.0.0 to 1.1.0\n\n## Fixed\n- Handle C++ symbols")
+
     @patch("release.subprocess.check_output")
     def test_github_pagination_and_request_data(self, command):
         command.return_value = b'[[], [{"id": 23}]]'

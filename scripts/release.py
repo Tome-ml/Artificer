@@ -18,14 +18,17 @@ from version import precedence, read_version, unique_object
 REPOSITORY = "Tome-ml/Artificer"
 SECTIONS = ("Added", "Changed", "Fixed", "Research", "Breaking Changes")
 PREFIX = re.compile(
-    r"(feat(?:ure)?|fix|bugfix|hotfix|docs?|tests?|ci|build|perf|refactor|chore|style|"
+    r"(feat(?:ure)?|added|changed|fix(?:ed|es)?|bugfix|hotfix|docs?|tests?|ci|build|perf|"
+    r"refactor|chore|style|"
     r"revert|research|breaking(?:[ -]change)?|release|format|[a-z][\w-]*(?=[(!]))"
     r"(?:\([^)]+\))?(!?):\s*", re.I
 )
 DETAIL = re.compile(r"(research|breaking[ -]change):\s*", re.I)
+RELEASE_NUMBER = r"v?\d+\.\d+\.\d+"
 HOUSEKEEPING = re.compile(
-    r"(?:(?:prepare|cut|publish|bump|update|set|release)(?: the)?(?: release| version)?"
-    r"(?: to)? v?\d+\.\d+\.\d+|v?\d+\.\d+\.\d+|(?:format|reformat|tidy) "
+    r"(?:(?:(?:prepare|cut|publish|bump|update|set|release)(?: the)?(?: artificer)?"
+    rf"(?: release| version)?(?: from {RELEASE_NUMBER})?(?: to)? )?{RELEASE_NUMBER}"
+    r"|(?:format|reformat|tidy) "
     r"(?:code|sources?|files|whitespace)|(?:run|apply) (?:ruff|black|formatting))", re.I
 )
 
@@ -33,7 +36,8 @@ HOUSEKEEPING = re.compile(
 def _entry(line):
     prefix = PREFIX.match(line)
     text = line[prefix.end():].strip() if prefix else line
-    text = re.sub(r"(?:\s+\(#\d+\)|[.!?])+$", "", text).strip()
+    text = re.sub(r"(?:\s+\(#\d+\)|\s+\[(?:skip ci|ci skip)\]|[.!?])+$", "", text,
+                  flags=re.I).strip()
     if not text or not text.isprintable():
         return None
     verb = text.split()[0].lower()
@@ -66,7 +70,8 @@ def notes(log):
             title = next((line.strip() for line in body if line.strip()), "")
             if re.match(r"(?i)(co-authored-by|signed-off-by):", title):
                 title = ""
-        elif title.startswith(("Merge branch ", "Merge remote-tracking branch ", "Merge tag ")):
+        elif title.startswith(("Merge branch ", "Merge remote-tracking branch ", "Merge tag ",
+                               "Merge request !")):
             title = ""
         for line in [title, *(line for line in body if DETAIL.match(line))]:
             entry = _entry(line)
